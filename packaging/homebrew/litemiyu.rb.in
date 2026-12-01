@@ -7,7 +7,7 @@
 # version 一行必须写：不写的话 Homebrew 照下载地址里的文件名猜版本，Linux x86_64 那个文件名（…-linux-x86_64.tar.gz）会被
 # 猜成 86.64。`brew audit` 在另外两个平台上会说这一行「和从地址里认出的版本重复」，不用照办。
 class Litemiyu < Formula
-  desc "Single-process agent harness for the terminal, one static program"
+  desc "Extremely lightweight yet user-friendly TUI agent harness for everyday work"
   homepage "https://github.com/miyu-agent/litemiyu"
   version "@VERSION@"
   license "AGPL-3.0-or-later"

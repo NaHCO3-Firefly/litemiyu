@@ -23,6 +23,9 @@
 # pacman、brew）的输出写进一个记录文件：成功了删掉；失败了印出最后 15 行和记录文件的路径。标准输出是终端时用颜色，
 # 并把正在做的那一步改写成做完的样子；不是终端、设了 NO_COLOR、TERM=dumb 时不印任何控制字符。
 #
+# 提示里凡是要人「再运行一次」「加某个选项」「自己做某件事」的，都直接印出能整行复制的完整命令（单独一行、缩进四格），
+# 不要求读的人知道怎么给脚本传参数：从管道跑的印 curl … | sh -s -- <参数>，从文件跑的印 sh <文件> <参数>（again）。
+#
 # 改了这个脚本以后，请运行 tools/install-test.sh（不联网，门禁里也跑），再运行 tools/install-containers.sh
 # 在各发行版的容器里回归一遍。
 # 注意：变量后面紧跟中文字符时要写成 ${名字}。macOS 自带的 sh（bash 3.2）会把后面的字节当成变量名的一部分。
@@ -40,6 +43,21 @@ LIB_DIR="${LITEMIYU_LIB_DIR:-$HOME/.local/lib/litemiyu}"
 RECEIPT="$LIB_DIR/receipt"
 MARK_BEGIN="# >>> added by the litemiyu installer: put ~/.local/bin on PATH >>>"
 MARK_END="# <<< added by the litemiyu installer <<<"
+RELEASES="https://github.com/$REPO/releases"
+# 用法和提示里举例用的版本号，只是一个例子（提示里写明「换成你要的版本号」），不用跟着发版改。
+EXAMPLE_VERSION="2026.11.3"
+
+# 这一次是怎么跑的：从文件跑的（sh ./install.sh）$0 是那个文件，文件里有上面 SCRIPT_URL 那一行；从管道读进来的
+# （curl … | sh）$0 是 sh 自己的名字或者路径，读不到文件，或者读到的是 sh 程序本身，里面没有那一行。
+# SELF 是从文件跑时那个文件的绝对路径，从管道跑的是空的。
+SELF=""
+if [ -f "$0" ] && grep -qF "SCRIPT_URL=\"$SCRIPT_URL\"" "$0" 2>/dev/null; then
+  case "$0" in
+    /*) SELF="$0" ;;
+    */*) SELF="$(CDPATH='' cd -- "${0%/*}" && pwd)/${0##*/}" ;;
+    *) SELF="$(pwd)/$0" ;;
+  esac
+fi
 
 case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in
   zh*) ZH=1 ;;
@@ -64,28 +82,105 @@ fi
 msg() { if [ "$ZH" = 1 ]; then printf '%s\n' "$1"; else printf '%s\n' "$2"; fi; }
 t() { if [ "$ZH" = 1 ]; then printf '%s' "$1"; else printf '%s' "$2"; fi; }
 
+# shq <字>：印成 shell 里的一个词：只有安全字符的原样印，别的加单引号（里面的单引号写成 '\''）。
+shq() {
+  case "$1" in
+    '' | *[!A-Za-z0-9_./:=@%+,-]*) printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")" ;;
+    *) printf '%s' "$1" ;;
+  esac
+}
+# show_path <路径>：印成能整行复制的路径。家目录下、剩下的部分只有安全字符的写成 ~/…，别的照 shq。
+show_path() {
+  case "$1" in
+    "$HOME"/?*)
+      rest="${1#"$HOME"/}"
+      # shellcheck disable=SC2088 # 印出来给人复制的就是 ~
+      case "$rest" in
+        *[!A-Za-z0-9_./:=@%+,-]*) shq "$1" ;;
+        *) printf '~/%s' "$rest" ;;
+      esac ;;
+    *) shq "$1" ;;
+  esac
+}
+
+# again <参数>：「现在就照着再跑一次」的完整的一行（参数是已经拼好的一串，可以是空的），照这一次的跑法：
+# 从文件跑的：sh <那个文件> <参数>；从管道跑的：curl -fsSL <短链> | sh -s -- <参数>，没有 curl、有 wget 的写 wget -qO-。
+# later <参数>：装完、卸完以后留给以后用的那几行（结尾的更新、卸载等），一律写短链的那一种：那个文件以后可能已经不在了。
+# 设了 LITEMIYU_BIN_DIR、LITEMIYU_LIB_DIR 的一起写上：卸载、更新时这两个要和安装时一样。
+again() { run_cmd "$SELF" "$1"; }
+later() { run_cmd "" "$1"; }
+run_cmd() { # run_cmd <脚本文件，空的写短链> <参数>
+  pre=""
+  if [ -n "${LITEMIYU_BIN_DIR:-}" ]; then pre="LITEMIYU_BIN_DIR=$(shq "$LITEMIYU_BIN_DIR") "; fi
+  if [ -n "${LITEMIYU_LIB_DIR:-}" ]; then pre="${pre}LITEMIYU_LIB_DIR=$(shq "$LITEMIYU_LIB_DIR") "; fi
+  if [ -n "$1" ]; then
+    if [ -n "$2" ]; then printf '%ssh %s %s' "$pre" "$(show_path "$1")" "$2"; else printf '%ssh %s' "$pre" "$(show_path "$1")"; fi
+    return 0
+  fi
+  if command -v curl >/dev/null 2>&1 || ! command -v wget >/dev/null 2>&1; then get="curl -fsSL $SCRIPT_URL"
+  else get="wget -qO- $SCRIPT_URL"; fi
+  if [ -n "$2" ]; then printf '%s | %ssh -s -- %s' "$get" "$pre" "$2"; else printf '%s | %ssh' "$get" "$pre"; fi
+}
+# args <动作或空> <版本或空> <加 --yes: 0|1>：拼出给 again 的参数。这一次加了 --no-modify-path 的照样带上。
+args() {
+  a="$1"
+  if [ -n "$2" ]; then a="${a:+$a }--version $(shq "$2")"; fi
+  if [ "$3" = 1 ]; then a="${a:+$a }--yes"; fi
+  if [ "$MODIFY_PATH" = 0 ]; then a="${a:+$a }--no-modify-path"; fi
+  printf '%s' "$a"
+}
+# same_args：和这一次一样的参数（再运行同一件事）。
+same_args() { args "$ACT_WORD" "$WANT" "$YES"; }
+# hint_cmd <中文> <英文> <命令>：一句说明，下一行是缩进四格的命令。
+hint_cmd() { msg "  $1" "  $2"; printf '    %s\n' "$3"; }
+
 usage() {
   msg "用法：install.sh [install|update|uninstall|remove|purge] [--version <版本>] [--yes] [--no-modify-path]" \
       "usage: install.sh [install|update|uninstall|remove|purge] [--version <version>] [--yes] [--no-modify-path]"
+  printf '\n'
+  msg "常用的几条命令：" "Common commands:"
+  hint_cmd "安装；已经安装过时，更新到最新版：" "Install, or update to the latest version:" "$(again "")"
+  hint_cmd "安装指定的版本（把 ${EXAMPLE_VERSION} 换成你要的版本号）：" \
+           "Install a given version (replace $EXAMPLE_VERSION with the version you want):" "$(again "--version $EXAMPLE_VERSION")"
+  hint_cmd "卸载，保留配置和数据：" "Uninstall, keeping the configuration and data:" "$(again uninstall)"
+  hint_cmd "卸载，并删除配置和数据：" "Uninstall and delete the configuration and data:" "$(again purge)"
+  printf '\n'
+  msg "选项：" "Options:"
+  msg "  --version <版本>    安装指定的版本，只在安装到 ~/.local 时可用。" \
+      "  --version <ver>     install that version (only into ~/.local)."
+  msg "                      版本号在发行版页面上：" "                      The versions are listed at"
+  printf '                      %s\n' "$RELEASES"
+  msg "  --yes               不询问，直接执行" "  --yes               do not ask, go ahead"
+  msg "  --no-modify-path    不修改 shell 的配置文件" "  --no-modify-path    do not edit the shell's configuration files"
 }
 
 ACTION=install
+ACT_WORD=""     # 再运行时写的动作：安装不写，卸载写 uninstall，purge 写 purge
 WANT=""
 YES=0
 MODIFY_PATH=1
 while [ $# -gt 0 ]; do
   case "$1" in
-    install|update) ACTION=install ;;
-    uninstall|remove) ACTION=uninstall ;;
-    purge) ACTION=purge ;;
+    install|update) ACTION=install; ACT_WORD="" ;;
+    uninstall|remove) ACTION=uninstall; ACT_WORD=uninstall ;;
+    purge) ACTION=purge; ACT_WORD=purge ;;
     --version)
-      if [ $# -lt 2 ]; then msg "错误：--version 后面要跟版本号" "error: --version needs a value" >&2; exit 1; fi
+      if [ $# -lt 2 ]; then
+        {
+          msg "错误：--version 后面要跟版本号，例如：" "error: --version needs a version number, for example:"
+          printf '    %s\n' "$(again "--version $EXAMPLE_VERSION")"
+          msg "  请把 ${EXAMPLE_VERSION} 换成你要的版本号。版本号在发行版页面上：" \
+              "  Replace $EXAMPLE_VERSION with the version you want. The versions are listed at:"
+          printf '    %s\n' "$RELEASES"
+        } >&2
+        exit 1
+      fi
       WANT="${2#v}"; shift ;;
     --version=*) WANT="${1#--version=}"; WANT="${WANT#v}" ;;
     -y|--yes) YES=1 ;;
     --no-modify-path) MODIFY_PATH=0 ;;
     -h|--help) usage; exit 0 ;;
-    *) usage >&2; exit 2 ;;
+    *) { msg "错误：不认识的参数 $(shq "$1")" "error: unknown argument $(shq "$1")"; printf '\n'; usage; } >&2; exit 2 ;;
   esac
   shift
 done
@@ -176,10 +271,23 @@ die() {
     step_failed
     conclude fail "${FAILED_ZH}：$1" "$FAILED_EN: $2"
     show_log
-    if [ -n "$FAIL_HINT" ]; then printf '%s\n' "$FAIL_HINT"; fi
     if [ "$CHANGED" = 0 ]; then msg "  $UNCHANGED_ZH" "  $UNCHANGED_EN"; fi
+    if [ -n "$FAIL_HINT" ]; then printf '%s\n' "$FAIL_HINT"; else next_step; fi
   } >&2
   exit 1
+}
+# next_step：失败的结尾最后一句「接下来可以怎么办」和再运行的命令。NEXT_ZH、NEXT_EN 是出错的地方给的那一句，没给的用通用的。
+NEXT_ZH=""; NEXT_EN=""
+next_step() {
+  nz="$NEXT_ZH"; ne="$NEXT_EN"
+  if [ -n "$nz" ]; then :
+  elif [ "$KEEP_LOG" = 1 ]; then nz="出错的原因在上面最后的输出里，解决以后再运行一次："; ne="The cause is in the last output above. Once it is fixed, run this again:"
+  else nz="解决以后再运行一次："; ne="Once that is fixed, run this again:"; fi
+  hint_cmd "$nz" "$ne" "$(again "$(same_args)")"
+}
+# net_next <地址>：连不上、下载不了时的那一句。
+net_next() {
+  NEXT_ZH="请确认这台机器能打开 ${1}，然后再运行一次："; NEXT_EN="Check that this machine can reach $1, then run this again:"
 }
 
 # refuse <中文原因> <英文原因>：什么都没做就停下（没有安装，因为……），退出 1。要再加几行的，调用的地方先 refuse_line。
@@ -194,10 +302,12 @@ on_exit() {
     {
       step_failed
       case "$st" in
-        130|143) conclude fail "${FAILED_ZH}：被中断了" "$FAILED_EN: interrupted" ;;
+        130|143) conclude fail "${FAILED_ZH}：被中断了" "$FAILED_EN: interrupted"
+                 NEXT_ZH="要接着做完，再运行一次："; NEXT_EN="To finish it, run this again:" ;;
         *) conclude fail "${FAILED_ZH}：脚本意外中止（退出码 ${st}）" "$FAILED_EN: the script stopped unexpectedly (exit code $st)" ;;
       esac
       show_log
+      next_step
     } >&2
   fi
   if [ -n "$tmp" ]; then rm -rf "$tmp"; fi
@@ -230,9 +340,8 @@ version_line() { # version_line <装着的，可以空> <要装的>
 PATH_STATE=""
 done_hint() {
   if [ "$PATH_STATE" = manual ]; then
-    tb=$(tilde "$BIN_DIR")
-    msg "  开始使用    ${tb}/litemiyu" "  Run         $tb/litemiyu"
-    msg "              （${tb} 不在 PATH 里，可以自己把它加进去）" "              ($tb is not on PATH; add it yourself)"
+    tp=$(show_path "$BIN_DIR/litemiyu")
+    msg "  开始使用    $tp" "  Run         $tp"
   else
     msg "  开始使用    litemiyu" "  Run         litemiyu"
     if [ "$PATH_STATE" = added ]; then
@@ -240,11 +349,60 @@ done_hint() {
           "              (PATH changes apply to new terminals; open a new one first)"
     fi
   fi
-  msg "  更新        再运行一次这条安装命令" "  Update      run this install command again"
-  msg "  卸载        curl -fsSL $SCRIPT_URL | sh -s -- uninstall" "  Uninstall   curl -fsSL $SCRIPT_URL | sh -s -- uninstall"
+  up=$(later "$(args "" "" 0)")
+  msg "  更新        $up" "  Update      $up"
+  uninstall_hint
+  if [ "$PATH_STATE" = manual ]; then path_hint; fi
 }
 uninstall_hint() {
-  msg "  卸载        curl -fsSL $SCRIPT_URL | sh -s -- uninstall" "  Uninstall   curl -fsSL $SCRIPT_URL | sh -s -- uninstall"
+  un=$(later uninstall)
+  msg "  卸载        $un" "  Uninstall   $un"
+}
+
+# rc_file：照 $SHELL 选加 PATH 那一段的文件，放进 rc；shell_name 是 shell 的名字。fish 的是 conf.d 下单独的一个文件。
+rc_file() {
+  shell_name=$(basename "${SHELL:-sh}")
+  case "$shell_name" in
+    fish) rc="${XDG_CONFIG_HOME:-$HOME/.config}/fish/conf.d/local-bin-path.fish" ;;
+    zsh) if [ "$(uname -s)" = Darwin ]; then rc="$HOME/.zprofile"; else rc="${ZDOTDIR:-$HOME}/.zshrc"; fi ;;
+    bash) if [ "$(uname -s)" = Darwin ]; then rc="$HOME/.bash_profile"; else rc="$HOME/.bashrc"; fi ;;
+    *) rc="$HOME/.profile" ;;
+  esac
+}
+
+# path_hint：没有把 BIN_DIR 加进 PATH 的（--no-modify-path），印出把它加进去的那一条命令：bash、zsh 和别的 sh 是往配置文件
+# 末尾加一行 export，fish 是 fish_add_path。
+path_hint() {
+  rc_file
+  tb=$(show_path "$BIN_DIR")
+  printf '\n'
+  case "$BIN_DIR" in
+    *[\"\$\`\\\'!]*)   # 写进 export 那一行会出错的字符：只说一句
+      msg "  ${tb} 不在 PATH 里，想直接输入 litemiyu 运行，请把它加进 PATH。" \
+          "  $tb is not on PATH; add it to PATH to run litemiyu by name."
+      return 0 ;;
+  esac
+  case "$BIN_DIR" in "$HOME"/*) val="\$HOME/${BIN_DIR#"$HOME"/}" ;; *) val="$BIN_DIR" ;; esac
+  msg "  ${tb} 不在 PATH 里。想直接输入 litemiyu 运行，请运行下面这一条，" \
+      "  $tb is not on PATH. To run litemiyu by name, run the command below;"
+  if [ "$shell_name" = fish ]; then
+    # 和不加 --no-modify-path 时一样写进 conf.d 下的一个文件（fish_add_path -g）。不直接印 fish_add_path：
+    # 系统的配置里把 fish_user_paths 设成全局变量的机器上，它改的是全局的那一份，新开的终端里没有。
+    msg "  它把 PATH 的设置写进 fish 的配置，加完以后重新打开终端：" \
+        "  it adds a PATH line to fish's configuration. Then open a new terminal:"
+    # shellcheck disable=SC2016 # 写进 fish 配置里的就是字面的 $HOME
+    printf '    mkdir -p %s && echo '\''fish_add_path -g "%s"'\'' >> %s\n' "$(show_path "$(dirname "$rc")")" "$val" "$(show_path "$rc")"
+    return 0
+  fi
+  if [ "$shell_name" = bash ] || [ "$shell_name" = zsh ]; then
+    msg "  它在 $(show_path "$rc") 的末尾加一行 PATH 的设置，加完以后重新打开终端：" \
+        "  it adds a PATH line to the end of $(show_path "$rc"). Then open a new terminal:"
+  else
+    msg "  它在 $(show_path "$rc") 的末尾加一行 PATH 的设置，加完以后重新登录：" \
+        "  it adds a PATH line to the end of $(show_path "$rc"). Then log in again:"
+  fi
+  # shellcheck disable=SC2016 # 印出来的命令里就是字面的 $PATH
+  printf '    echo '\''export PATH="%s:$PATH"'\'' >> %s\n' "$val" "$(show_path "$rc")"
 }
 
 # ---- 安装 ----
@@ -254,7 +412,12 @@ confirm() {
   [ "$YES" = 1 ] && return 0
   # 在子 shell 里试：给 `:` 这种特殊内建命令的重定向失败，整个脚本会直接退出。
   if ! (exec </dev/tty) 2>/dev/null; then
-    refuse "没有可以用来确认的终端，请加上 --yes 再运行" "no terminal to confirm on; run again with --yes"
+    {
+      refuse_line "没有可以用来确认的终端" "no terminal to confirm on"
+      hint_cmd "确认过上面列的内容以后，加上 --yes 再运行，就不再询问、直接执行：" \
+               "To go ahead without being asked, run it again with --yes:" "$(again "$(args "$ACT_WORD" "$WANT" 1)")"
+    } >&2
+    exit 1
   fi
   printf '%s ' "$1" >/dev/tty
   read -r answer </dev/tty || return 1
@@ -265,8 +428,30 @@ confirm() {
 # busybox 的 wget 不认 --https-only（只有 GNU wget 有）：认得的才加。
 wget_https() { if wget --help 2>&1 | grep -q -- --https-only; then echo --https-only; fi; }
 
+# pkg_cmd <包名>：照这台机器的包管理器印出装这个包的命令；认不出包管理器的印空的。
+pkg_cmd() {
+  if command -v apt-get >/dev/null 2>&1; then printf 'sudo apt-get install %s' "$1"
+  elif command -v dnf >/dev/null 2>&1; then printf 'sudo dnf install %s' "$1"
+  elif command -v yum >/dev/null 2>&1; then printf 'sudo yum install %s' "$1"
+  elif command -v zypper >/dev/null 2>&1; then printf 'sudo zypper install %s' "$1"
+  elif command -v apk >/dev/null 2>&1; then printf 'sudo apk add %s' "$1"
+  elif command -v pacman >/dev/null 2>&1; then printf 'sudo pacman -S %s' "$1"
+  elif command -v brew >/dev/null 2>&1; then printf 'brew install %s' "$1"
+  fi
+}
+# refuse_missing <中文原因> <英文原因> <包名>：缺了某个程序。印出装它的命令和装好以后再运行的命令，退出 1。
+refuse_missing() {
+  {
+    refuse_line "$1" "$2"
+    pm=$(pkg_cmd "$3")
+    if [ -n "$pm" ]; then hint_cmd "请先用下面这一条装上 ${3}：" "Install $3 first:" "$pm"
+    else msg "  请先用系统的包管理器装上 ${3}。" "  Install $3 with your system's package manager first."; fi
+    hint_cmd "装好以后再运行：" "Then run:" "$(again "$(same_args)")"
+  } >&2
+  exit 1
+}
 need_fetch() {
-  command -v curl >/dev/null 2>&1 || command -v wget >/dev/null 2>&1 || refuse "需要 curl 或 wget" "curl or wget is required"
+  command -v curl >/dev/null 2>&1 || command -v wget >/dev/null 2>&1 || refuse_missing "需要 curl 或 wget" "curl or wget is required" curl
 }
 # shellcheck disable=SC2046 # wget_https 没有那个选项时印的是空的，要让它分词
 fetch() { # fetch <地址> <存到哪>
@@ -277,6 +462,7 @@ fetch() { # fetch <地址> <存到哪>
 latest_version() { # 跟着 releases/latest 的跳转取标签名，放进 LATEST
   url="https://github.com/$REPO/releases/latest"
   printf '$ latest_version %s\n' "$url" >>"$LOG"
+  net_next "https://github.com"
   if command -v curl >/dev/null 2>&1; then
     final=$(curl -fsSLI --proto '=https' -o /dev/null -w '%{url_effective}' "$url" 2>>"$LOG") ||
       die "无法连接 GitHub" "could not reach GitHub"
@@ -286,11 +472,12 @@ latest_version() { # 跟着 releases/latest 的跳转取标签名，放进 LATES
   fi
   tag="${final##*/}"
   case "$tag" in v[0-9]*) LATEST="${tag#v}" ;; *) die "没有取到最新的版本号" "could not find the latest version" ;; esac
+  NEXT_ZH=""; NEXT_EN=""
 }
 
 need_sha() {
   command -v sha256sum >/dev/null 2>&1 || command -v shasum >/dev/null 2>&1 ||
-    refuse "需要 sha256sum 或 shasum 来核对下载的文件" "sha256sum or shasum is required to verify the download"
+    refuse_missing "需要 sha256sum 或 shasum 来核对下载的文件" "sha256sum or shasum is required to verify the download" coreutils
 }
 sha256_of() {
   if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1
@@ -305,7 +492,7 @@ detect_target() {
       case "$arch" in
         x86_64|amd64) TARGET=linux-x86_64 ;;
         aarch64|arm64) TARGET=linux-aarch64 ;;
-        *) refuse "Linux 上暂时只有 x86_64 和 aarch64 的包，这台机器是 $arch" "only x86_64 and aarch64 builds exist for Linux, this machine is $arch" ;;
+        *) refuse_source "Linux 上暂时只有 x86_64 和 aarch64 的包，这台机器是 $arch" "only x86_64 and aarch64 builds exist for Linux, this machine is $arch" ;;
       esac
       name=$(sed -n 's/^PRETTY_NAME=//p' /etc/os-release 2>/dev/null | head -n 1 | tr -d '"' || true)
       OS_DESC="${name:-Linux} $arch" ;;
@@ -313,18 +500,21 @@ detect_target() {
       if [ "$arch" = x86_64 ] && [ "$(sysctl -n sysctl.proc_translated 2>/dev/null || echo 0)" = 1 ]; then arch=arm64; fi
       case "$arch" in
         arm64) TARGET=macos-aarch64 ;;
-        *) refuse "macOS 上只有 Apple 芯片的包" "macOS builds exist only for Apple silicon" ;;
+        *) refuse_source "macOS 上只有 Apple 芯片的包" "macOS builds exist only for Apple silicon" ;;
       esac
       name=$(sw_vers -productVersion 2>/dev/null || true)
       OS_DESC="macOS${name:+ $name} $arch" ;;
     MINGW*|MSYS*|CYGWIN*) refuse "Windows 上暂时没有 LiteMiyu" "LiteMiyu is not available for Windows yet" ;;
-    *)
-      {
-        refuse_line "$os 上暂时没有预编译的包" "no prebuilt package for $os yet"
-        msg "  可以按照 https://github.com/$REPO 的说明从源码编译。" "  See https://github.com/$REPO to build it from source."
-      } >&2
-      exit 1 ;;
+    *) refuse_source "$os 上暂时没有预编译的包" "no prebuilt package for $os yet" ;;
   esac
+}
+# refuse_source <中文原因> <英文原因>：这台机器没有现成的包。指到从源码编译的说明，退出 1。
+refuse_source() {
+  {
+    refuse_line "$1" "$2"
+    msg "  可以按照 https://github.com/$REPO 的说明从源码编译。" "  See https://github.com/$REPO to build it from source."
+  } >&2
+  exit 1
 }
 
 # 这台机器走哪种装法：aur、brew、local。
@@ -370,7 +560,16 @@ other_install() {
        printf '              %s\n' "$page" ;;
   esac
   [ -z "$rm_cmd" ] || msg "  卸载        $rm_cmd" "  Uninstall   $rm_cmd"
-  msg "  想交给这个脚本管理：先卸载这一份，再运行一次脚本。" "  To let this script manage it, uninstall that copy first, then run the script again."
+  printf '\n'
+  # 再运行的是安装：这一次就是安装的照这一次的参数（不带 --yes），卸载时遇到的写不带参数的安装。
+  if [ "$ACTION" = install ]; then ia=$(args "" "$WANT" 0); else ia=""; fi
+  if [ -n "$rm_cmd" ]; then
+    hint_cmd "想交给这个脚本管理：先用上面的卸载命令卸掉这一份，再运行：" \
+             "To let this script manage it, uninstall that copy with the command above, then run:" "$(later "$ia")"
+  else
+    hint_cmd "想交给这个脚本管理：先用安装它的办法卸掉这一份，再运行：" \
+             "To let this script manage it, remove that copy the way it was installed, then run:" "$(later "$ia")"
+  fi
   return 0
 }
 
@@ -402,12 +601,12 @@ as_root() {
     if sudo -n true >/dev/null 2>&1; then
       step "$label"
     else
-      msg "  下一步要用 sudo 安装、卸载系统包，sudo 会问你的密码：" "  The next step uses sudo to change system packages; sudo will ask for your password:"
+      msg "  下一步要用 sudo 安装、卸载系统包，sudo 会问你的密码：" "  Next, sudo installs or removes system packages and asks for your password:"
       step_quiet "$label"
     fi
     run sudo pacman "$@"
   else
-    msg "  下一步要用 su 安装、卸载系统包，请输入 root 的密码：" "  The next step uses su to change system packages; enter the root password:"
+    msg "  下一步要用 su 安装、卸载系统包，请输入 root 的密码：" "  Next, su installs or removes system packages; enter the root password:"
     step_quiet "$label"
     cmd="pacman"
     for arg in "$@"; do cmd="$cmd '$arg'"; done
@@ -417,14 +616,44 @@ as_root() {
   fi
 }
 
+# refuse_version <中文原因> <英文原因>：这一路不能指定版本（AUR、Homebrew）。印出装最新版的命令，和一定要那一版时
+# 下载那一版的命令（AUR 的一路是那一版的 Arch 包加 pacman -U，Homebrew 的一路是发行包），退出 1。
+refuse_version() {
+  {
+    refuse_line "$1" "$2"
+    printf '\n'
+    hint_cmd "装最新版：去掉 --version，运行：" "To install the latest version, run it without --version:" "$(again "$(args "" "" 0)")"
+    base="$RELEASES/download/v$WANT"
+    if [ "$ROUTE" = aur ]; then
+      # 发行版页面上 Arch 包的名字：版本号里的 -rc. 写成 rc（pkgver 不许有 -）。
+      pkgver=$(printf '%s' "$WANT" | sed 's/-rc\./rc/')
+      f="litemiyu-$pkgver-1-${TARGET#linux-}.pkg.tar.zst"
+      msg "  一定要装 ${WANT} 的：下载那一版的 Arch 包，再用 pacman 安装：" \
+          "  To get $WANT anyway, download its Arch package and install it:"
+      printf '    curl -fLO %s\n' "$(shq "$base/$f")"
+      printf '    sudo pacman -U %s\n' "$(shq "$f")"
+    else
+      f="litemiyu-$WANT-$TARGET"
+      msg "  一定要装 ${WANT} 的：下载、解开那一版的发行包：" "  To get $WANT anyway, download and unpack its release archive:"
+      printf '    curl -fLO %s\n' "$(shq "$base/$f.tar.gz")"
+      printf '    tar -xzf %s\n' "$(shq "$f.tar.gz")"
+      hint_cmd "解开以后可以直接运行：" "Then you can run it directly:" "./$(shq "$f/litemiyu")"
+      hint_cmd "要把它放进 PATH 的，请先卸掉 Homebrew 装的那一份：" "To put it on PATH, first remove the Homebrew copy:" "brew uninstall litemiyu"
+    fi
+    hint_cmd "这一版的所有文件都在发行版页面上：" "All files of that version are on the releases page:" "$RELEASES/tag/v$WANT"
+  } >&2
+  exit 1
+}
+
 aur_install() {
-  [ -z "$WANT" ] || refuse "AUR 上只有最新版，不能指定版本" "AUR only has the latest version; --version is not supported here"
+  [ -z "$WANT" ] || refuse_version "AUR 上只有最新版，不能指定版本" "the AUR has only the latest; --version is not possible"
   have=$(aur_installed)
   if [ -z "$have" ] && other_install; then exit 0; fi
-  header "$(t "AUR 的 ${AUR_PKG}，用 makepkg 打包、pacman 安装" "$AUR_PKG from the AUR, built with makepkg, installed with pacman")"
+  header "$(t "AUR 的 ${AUR_PKG}，用 makepkg 打包、pacman 安装" "$AUR_PKG from the AUR, built by makepkg, installed by pacman")"
   need_fetch
   new_tmp
   step "$(t "查询 AUR" "Query the AUR")"
+  net_next "https://aur.archlinux.org"
   run fetch "https://aur.archlinux.org/rpc/v5/info?arg[]=$AUR_PKG" "$tmp/info.json" || die "无法连接 AUR" "could not reach the AUR"
   latest=$(sed -n 's/.*"Version":"\([^"]*\)".*/\1/p' "$tmp/info.json")
   [ -n "$latest" ] || die "AUR 上找不到 $AUR_PKG" "$AUR_PKG was not found on the AUR"
@@ -437,6 +666,7 @@ aur_install() {
   printf '\n'
   step "$(t "下载打包文件" "Download the packaging files")"
   run fetch "https://aur.archlinux.org/cgit/aur.git/snapshot/$AUR_PKG.tar.gz" "$tmp/aur.tar.gz" || die "无法下载 PKGBUILD" "could not download the PKGBUILD"
+  NEXT_ZH=""; NEXT_EN=""
   run tar -xzf "$tmp/aur.tar.gz" -C "$tmp" || die "解不开 AUR 的打包文件" "could not unpack the AUR snapshot"
   ok
   # 打包文件的下载地址有缓存，刚发新版的几分钟里拿到的可能还是上一版：装的是哪一版以拿到的这一份为准。
@@ -445,7 +675,7 @@ aur_install() {
   if [ "$got" != "$latest" ] && [ "$got" != "-" ]; then
     if [ "$have" = "$got" ]; then
       conclude note "没有更新：AUR 上已经有 ${latest%-*}，但是它的打包文件还在同步" "Not updated: the AUR already lists ${latest%-*}, but its packaging files are still syncing"
-      msg "  请过几分钟再运行一次。现在安装的是 ${have%-*}。" "  Run this again in a few minutes. ${have%-*} is installed for now."
+      hint_cmd "现在安装的是 ${have%-*}。请过几分钟再运行一次：" "${have%-*} is installed for now. Run this again in a few minutes:" "$(again "$(same_args)")"
       exit 0
     fi
     msg "  （AUR 的打包文件还是 ${got%-*}，装的是这一版）" "  (the AUR packaging files are still at ${got%-*}; installing that)"
@@ -476,7 +706,7 @@ aur_install() {
 }
 
 brew_install() {
-  [ -z "$WANT" ] || refuse "Homebrew 只装最新版，不能指定版本" "Homebrew installs only the latest version; --version is not supported here"
+  [ -z "$WANT" ] || refuse_version "Homebrew 只装最新版，不能指定版本" "Homebrew installs only the latest; --version is not possible"
   old=""
   if brew_installed; then
     old=$(brew_version)
@@ -519,19 +749,13 @@ brew_install() {
 add_to_path() {
   case ":$PATH:" in *":$BIN_DIR:"*) return 0 ;; esac
   if [ "$MODIFY_PATH" != 1 ]; then PATH_STATE=manual; return 0; fi
-  shell_name=$(basename "${SHELL:-sh}")
+  rc_file
+  file="$rc"
   wrote=1
-  case "$shell_name" in
-    fish)
-      file="${XDG_CONFIG_HOME:-$HOME/.config}/fish/conf.d/local-bin-path.fish"
-      mkdir -p "$(dirname "$file")"
-      printf '%s\nfish_add_path -g %s\n%s\n' "$MARK_BEGIN" "$BIN_DIR" "$MARK_END" >"$file"
-      ;;
-    zsh) if [ "$(uname -s)" = Darwin ]; then file="$HOME/.zprofile"; else file="${ZDOTDIR:-$HOME}/.zshrc"; fi ;;
-    bash) if [ "$(uname -s)" = Darwin ]; then file="$HOME/.bash_profile"; else file="$HOME/.bashrc"; fi ;;
-    *) file="$HOME/.profile" ;;
-  esac
-  if [ "$shell_name" != fish ]; then
+  if [ "$shell_name" = fish ]; then
+    mkdir -p "$(dirname "$file")"
+    printf '%s\nfish_add_path -g %s\n%s\n' "$MARK_BEGIN" "$BIN_DIR" "$MARK_END" >"$file"
+  else
     if grep -qF "$MARK_BEGIN" "$file" 2>/dev/null; then
       wrote=0   # 以前加过了（这个终端是加之前开的）：不再印一步
     else
@@ -551,7 +775,12 @@ local_install() {
   if [ -e "$BIN_DIR/litemiyu" ] && [ ! -L "$BIN_DIR/litemiyu" ]; then
     {
       refuse_line "$(tilde "$BIN_DIR")/litemiyu 已经存在，而且不是这个脚本安装的" "$(tilde "$BIN_DIR")/litemiyu exists and was not installed by this script"
-      msg "  请先把它移走，再运行一次脚本。" "  Move it away first, then run the script again."
+      # 改名到一个还没有的 .bak 名字，不盖掉以前留的。
+      bak="$BIN_DIR/litemiyu.bak"; n=1
+      while [ -e "$bak" ] || [ -L "$bak" ]; do n=$((n + 1)); bak="$BIN_DIR/litemiyu.bak$n"; done
+      hint_cmd "请先把它改名移走，例如改成 ${bak##*/}：" "Move it out of the way first, for example to ${bak##*/}:" \
+               "mv $(show_path "$BIN_DIR/litemiyu") $(show_path "$bak")"
+      hint_cmd "再运行一次：" "Then run this again:" "$(again "$(same_args)")"
     } >&2
     exit 1
   fi
@@ -582,16 +811,27 @@ local_install() {
   base="https://github.com/$REPO/releases/download/v$version"
   new_tmp
   step "$(t "下载 ${name}.tar.gz" "Download $name.tar.gz")"
+  net_next "https://github.com"
+  if [ -n "$WANT" ]; then
+    # 指定的版本下载不了，多半是版本号写错了：指到列着所有版本的页面。
+    FAIL_HINT="$(hint_cmd "请确认发行版页面上有 ${WANT} 这一版：" "Check that $WANT is listed on the releases page:" "$RELEASES")
+$(hint_cmd "版本号没有错的话，请确认这台机器能打开 https://github.com，然后再运行一次：" \
+           "If the version is right, check that this machine can reach https://github.com, then run this again:" "$(again "$(same_args)")")"
+  fi
   run fetch "$base/$name.tar.gz" "$tmp/$name.tar.gz" || die "无法下载 ${name}.tar.gz" "could not download $name.tar.gz"
+  FAIL_HINT=""
   bytes=$(wc -c <"$tmp/$name.tar.gz" | tr -d ' ')
   size=$(awk -v b="$bytes" 'BEGIN { if (b >= 1048576) printf "%.1f MB", b / 1048576; else if (b >= 1024) printf "%.0f kB", b / 1024; else printf "%d B", b }')
   ok "$(t "下载 ${name}.tar.gz（${size}）" "Download $name.tar.gz ($size)")"
 
   step "$(t "核对校验和" "Verify the checksum")"
   run fetch "$base/SHA256SUMS" "$tmp/SHA256SUMS" || die "无法下载校验文件" "could not download SHA256SUMS"
+  NEXT_ZH=""; NEXT_EN=""
   want_sum=$(awk -v f="$name.tar.gz" '$2 == f || $2 == "*" f {print $1}' "$tmp/SHA256SUMS")
   [ -n "$want_sum" ] || die "校验文件里没有 ${name}.tar.gz" "$name.tar.gz is not listed in SHA256SUMS"
+  NEXT_ZH="下载的文件可能不完整，请再运行一次：" NEXT_EN="The download may be incomplete; run this again:"
   [ "$(sha256_of "$tmp/$name.tar.gz")" = "$want_sum" ] || die "下载的文件和校验和不一致" "the download does not match its checksum"
+  NEXT_ZH=""; NEXT_EN=""
   ok
 
   step "$(t "安装到 $(tilde "$LIB_DIR")" "Install into $(tilde "$LIB_DIR")")"
@@ -634,7 +874,8 @@ local_install() {
 do_install() {
   # 用 ~/.local 装过的一直照这种更新；没装过的照这台机器挑。
   if [ -f "$RECEIPT" ]; then local_install; return; fi
-  case "$(route)" in
+  ROUTE=$(route)
+  case "$ROUTE" in
     aur) detect_target; aur_install ;;
     brew) detect_target; brew_install ;;
     *) local_install ;;
@@ -658,6 +899,29 @@ running() { procs | awk '!($3 == "shellhook" && $4 == "worker")' | grep -q .; }
 
 # 装了 shell 集成的启动文件：一行一个「shell 名 文件」。认的是 `litemiyu shellhook install` 写的那一行记号。
 HOOK_MARK="# >>> litemiyu shellhook >>>"
+HOOK_END="# <<< litemiyu shellhook <<<"
+FISH_HOOK="${XDG_CONFIG_HOME:-$HOME/.config}/fish/conf.d/litemiyu-shellhook.fish"
+# hook_block <文件>：bash、zsh 启动文件里 shell 集成的那一段（从 HOOK_MARK 那一行到 HOOK_END 那一行），一行一个「行号:内容」。
+hook_block() {
+  awk -v b="$HOOK_MARK" -v e="$HOOK_END" '$0 == b { s = 1 } s { printf "    %d:%s\n", NR, $0 } s && $0 == e { s = 0 }' "$1"
+}
+# left_hooks：卸载以后启动文件里还在的 shell 集成（没能移除的，或者找不到程序、没有去移除的），印出要删的确切的行。
+left_hooks() {
+  for f in "$HOME/.bashrc" "${ZDOTDIR:-$HOME}/.zshrc"; do
+    if grep -qF "$HOOK_MARK" "$f" 2>/dev/null; then
+      printf '\n'
+      msg "  $(tilde "$f") 里还有 LiteMiyu 的 shell 集成。请打开这个文件，" \
+          "  $(tilde "$f") still has LiteMiyu's shell integration. Open the file and"
+      msg "  删除下面这几行（冒号前面是行号）：" "  delete these lines (line number before the colon):"
+      hook_block "$f"
+    fi
+  done
+  if grep -qF "$HOOK_MARK" "$FISH_HOOK" 2>/dev/null; then
+    printf '\n'
+    hint_cmd "LiteMiyu 的 fish 集成还在，请删除它的文件：" \
+             "LiteMiyu's fish integration is still there; delete its file:" "rm $(show_path "$FISH_HOOK")"
+  fi
+}
 hook_files() {
   for pair in "bash:$HOME/.bashrc" "zsh:${ZDOTDIR:-$HOME}/.zshrc" \
               "fish:${XDG_CONFIG_HOME:-$HOME/.config}/fish/conf.d/litemiyu-shellhook.fish"; do
@@ -665,11 +929,14 @@ hook_files() {
   done
 }
 
-# shell 配置文件里提到 litemiyu 的行（安装脚本加的 PATH 那一段不算）：脚本不动，只提醒。
+# shell 配置文件里提到 litemiyu 的行（安装脚本加的 PATH 那一段、shell 集成那一段不算，后者由 left_hooks 单列）：
+# 脚本不动，只提醒。
 leftover_lines() {
-  awk -v b="$MARK_BEGIN" -v e="$MARK_END" '
+  awk -v b="$MARK_BEGIN" -v e="$MARK_END" -v hb="$HOOK_MARK" -v he="$HOOK_END" '
     $0 == b { skip = 1; next }
     skip { if ($0 == e) skip = 0; next }
+    $0 == hb { hook = 1; next }
+    hook { if ($0 == he) hook = 0; next }
     /litemiyu/ { printf "    %d:%s\n", NR, $0 }' "$1"
 }
 
@@ -691,7 +958,19 @@ do_uninstall() { # do_uninstall <purge: 0|1>
     if other_install; then other=1; fi
   fi
   if [ "$purge" = 1 ] && running; then
-    refuse "LiteMiyu 正在运行，请先退出它，再删除数据" "LiteMiyu is running; quit it before deleting its data"
+    {
+      refuse_line "LiteMiyu 正在运行，请先退出它，再删除数据" "LiteMiyu is running; quit it before deleting its data"
+      msg "  退出的办法：在 LiteMiyu 的界面里输入 /exit 再按回车，" "  To quit, type /exit in LiteMiyu and press Enter,"
+      msg "  或者在输入框是空的时候按 Ctrl+D。" "  or press Ctrl+D while the input box is empty."
+      printf '\n'
+      msg "  还在运行的 LiteMiyu（进程号、命令）：" "  LiteMiyu processes still running (process ID, command):"
+      procs | awk '!($3 == "shellhook" && $4 == "worker") { $1 = $1; print "    " $0 }'
+      pids=$(procs | awk '!($3 == "shellhook" && $4 == "worker") { printf "%s%s", s, $1; s = " " }')
+      hint_cmd "找不到它的窗口的，可以用下面这一条结束它们：" "If you cannot find its window, end them with:" "kill $pids"
+      printf '\n'
+      hint_cmd "退出以后再运行：" "Then run:" "$(again "$(same_args)")"
+    } >&2
+    exit 1
   fi
 
   existing=""
@@ -722,7 +1001,7 @@ do_uninstall() { # do_uninstall <purge: 0|1>
   if [ "$purge" = 1 ]; then
     for dir in $existing; do item "$dir"; done
   elif [ -n "$existing" ]; then
-    msg "  将会保留（配置、会话、记忆；用 purge 可以一并删除）" "  Will keep (configuration, sessions, memory; purge deletes them too)"
+    msg "  将会保留（配置、会话、记忆）" "  Will keep (configuration, sessions, memory)"
     for dir in $existing; do item "$dir"; done
   fi
   if [ -n "$hooks" ]; then
@@ -747,8 +1026,7 @@ do_uninstall() { # do_uninstall <purge: 0|1>
         ok
       else
         step_failed
-        msg "    没有能够移除，请手动删除 $(tilde "$file") 里 LiteMiyu 的那一段。" \
-            "    Could not remove it; delete LiteMiyu's block from $(tilde "$file") yourself."
+        msg "    没有能够移除。要删除的行列在最后。" "    Could not remove it. The lines to delete are listed at the end."
       fi
     done
     IFS="$old_ifs"; set +f
@@ -787,17 +1065,23 @@ do_uninstall() { # do_uninstall <purge: 0|1>
   if [ -n "$hooks" ]; then
     msg "  已经打开的终端要重新打开，shell 集成才会去掉。" "  Terminals that are already open keep the shell integration until you reopen them."
   fi
+  if [ "$purge" = 0 ] && [ -n "$existing" ]; then
+    hint_cmd "配置和数据还留着。要把它们也删除，请运行：" "The configuration and data are kept. To delete them too, run:" \
+             "$(later "$(args purge "" "$YES")")"
+  fi
 
+  left_hooks
   for rc in "$HOME/.bashrc" "$HOME/.bash_profile" "$HOME/.zshrc" "$HOME/.zprofile" "$HOME/.profile" \
-            "${XDG_CONFIG_HOME:-$HOME/.config}/fish/config.fish" \
-            "${XDG_CONFIG_HOME:-$HOME/.config}/fish/conf.d/litemiyu-shellhook.fish"; do
+            "${XDG_CONFIG_HOME:-$HOME/.config}/fish/config.fish" "$FISH_HOOK"; do
     [ -f "$rc" ] || continue
+    if [ "$rc" = "$FISH_HOOK" ] && grep -qF "$HOOK_MARK" "$rc"; then continue; fi   # 整个文件都是 shell 集成，上面列过了
     lines=$(leftover_lines "$rc")
     if [ -n "$lines" ]; then
       printf '\n'
-      msg "  $(tilde "$rc") 里还有提到 litemiyu 的行，程序卸载以后这些行可能会报错，" \
-          "  $(tilde "$rc") still mentions litemiyu; these lines may fail now,"
-      msg "  请手动删除：" "  remove them yourself:"
+      msg "  $(tilde "$rc") 里还有提到 litemiyu 的行，程序卸载以后这些行可能会报错。" \
+          "  $(tilde "$rc") still mentions litemiyu; these lines may fail now."
+      msg "  请打开这个文件，删除下面这几行（冒号前面是行号）：" \
+          "  Open the file and delete these lines (line number before the colon):"
       printf '%s\n' "$lines"
     fi
   done
@@ -813,9 +1097,15 @@ if [ "$(id -u)" = 0 ]; then
   {
     refuse_line "请不要用 root 运行这个脚本" "do not run this script as root"
     printf '\n'
-    msg "  给当前用户安装：请用普通用户运行这条命令。" "  To install for one user, run this command as that (normal) user."
-    msg "  给整台机器安装：请使用发行版页面上的系统包：" "  To install for the whole machine, use a system package from"
-    printf '              %s\n' "https://github.com/$REPO/releases/latest"
+    if [ "$ACTION" = install ]; then
+      hint_cmd "给一个用户安装：请用那个普通用户运行下面这一条（前面不要加 sudo）：" \
+               "To install for one user, run this as that normal user (without sudo):" "$(again "$(same_args)")"
+      hint_cmd "给整台机器安装：请使用发行版页面上的系统包：" "To install for the whole machine, use a system package from:" \
+               "https://github.com/$REPO/releases/latest"
+    else
+      hint_cmd "卸载一个用户的 LiteMiyu：请用那个普通用户运行下面这一条（前面不要加 sudo）：" \
+               "To uninstall it for one user, run this as that normal user (without sudo):" "$(again "$(same_args)")"
+    fi
   } >&2
   exit 1
 fi

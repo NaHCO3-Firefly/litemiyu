@@ -1,7 +1,7 @@
 {
   "name": "@NPM_MAIN_NAME@",
   "version": "@VERSION@",
-  "description": "Single-process agent harness for the terminal, one static program",
+  "description": "Extremely lightweight yet user-friendly TUI agent harness for everyday work",
   "license": "AGPL-3.0-or-later",
   "homepage": "https://github.com/miyu-agent/litemiyu",
   "repository": {
