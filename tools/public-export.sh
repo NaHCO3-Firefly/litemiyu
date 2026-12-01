@@ -43,6 +43,7 @@ PUBLIC=(
   packaging
   resources
   tools/install-containers.sh   # 在各发行版的容器里回归 install.sh
+  tools/install-test.sh         # 不联网、用假工具回归 install.sh 的输出和结果
   tools/public-export.sh
   xtask
 )

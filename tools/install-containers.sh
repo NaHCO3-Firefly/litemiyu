@@ -11,6 +11,10 @@ R=$D/target/install-containers
 rm -rf "$R"; mkdir -p "$R"
 # 先装系统包的两种情形用哪一版：仓库现在的版本号。
 VER=$(sed -n 's/^version = "\(.*\)"/\1/p' "$D/Cargo.toml" | head -n 1)
+# 走安装脚本的几种情形装的是公开的最新正式版，它不一定是仓库现在的版本号：照发行页的跳转取。
+LATEST=$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/miyu-agent/litemiyu/releases/latest)
+LATEST=${LATEST##*/v}
+case "$LATEST" in [0-9]*) ;; *) echo "没有取到公开的最新版本号：$LATEST" >&2; exit 1 ;; esac
 
 # 测试用户里跑的那一串：安装、看版本、再跑一次、卸载、看剩下什么。
 FLOW='set -x
@@ -69,7 +73,7 @@ case_run debian12-deb debian:12 \
   'sh /install.sh; echo "[退出码 $?]"; sh /install.sh uninstall; echo "[退出码 $?]"'
 
 case_run fedora-rpm fedora:latest \
-  "dnf -y -q install util-linux >/dev/null; useradd -m -s /bin/bash u; curl -fsSLo /tmp/l.rpm https://github.com/miyu-agent/litemiyu/releases/download/v$VER/litemiyu-$VER-1.x86_64.rpm; rpm -i /tmp/l.rpm" \
+  "dnf -y -q install util-linux >/dev/null; useradd -m -s /bin/bash u; curl -fsSLo /tmp/l.rpm https://github.com/miyu-agent/litemiyu/releases/download/v$VER/litemiyu-$VER-1.x86_64.rpm; rpm -i --nosignature /tmp/l.rpm" \
   'sh /install.sh; echo "[退出码 $?]"; sh /install.sh uninstall; echo "[退出码 $?]"'
 
 # 照记录核对。
@@ -77,14 +81,29 @@ bad=0
 expect() { # expect <情形> <说明> <记录里该有的一行（固定的字）>
   if grep -qF -- "$3" "$R/$1.log"; then echo "   过  $1：$2"; else echo "   没过 $1：$2（记录里没有「$3」）"; bad=1; fi
 }
-echo "== 核对"
+# 结尾、步骤那几行开头的符号看容器的语言环境：镜像设了 UTF-8 的（Arch、Ubuntu）是 ✓ ✗，没设的（Debian、Alpine、Fedora）是
+# [ok] [failed]。两种都认。
+marked() { # marked <情形> <说明> <ok|failed> <符号后面的字>
+  case "$3" in ok) a="✓"; b="[ok]" ;; *) a="✗"; b="[failed]" ;; esac
+  if grep -qF -- "$a $4" "$R/$1.log" || grep -qF -- "$b $4" "$R/$1.log"; then echo "   过  $1：$2"
+  else echo "   没过 $1：$2（记录里没有「$a $4」或「$b $4」）"; bad=1; fi
+}
+echo "== 核对（公开的最新正式版 $LATEST，仓库的版本号 $VER）"
 expect root "拒绝用 root 运行" "[root 退出码 1]"
+marked root "用 root 运行的结尾" failed "Not installed: do not run this script as root"
 for name in arch-aur arch-plain debian12-dash ubuntu24-wget alpine-busybox fedora; do
-  expect "$name" "装上了这一版" "litemiyu $VER"
+  expect "$name" "装上了这一版" "litemiyu $LATEST"
+  marked "$name" "安装的结尾" ok "Installed: LiteMiyu $LATEST"
+  marked "$name" "装完试运行过" ok "Test run: litemiyu $LATEST"
+  marked "$name" "再跑一次说已经是最新版" ok "Already up to date: LiteMiyu $LATEST"
+  marked "$name" "卸载的结尾" ok "Uninstalled LiteMiyu"
   expect "$name" "shell 集成装上了" "[装集成 0]"
   expect "$name" "卸载时撤掉了 shell 集成" "[卸载后集成的行数 0]"
   expect "$name" "卸载以后没有程序了" "已没有 litemiyu"
 done
-expect debian12-deb "认出 deb 包，没有动它" "deb"
-expect fedora-rpm "认出 rpm 包，没有动它" "rpm"
+expect debian12-deb "认出 deb 包，没有动它" "deb package"
+expect debian12-deb "没有另装一份" "! Not installed: LiteMiyu is already installed at"
+expect fedora-rpm "认出 rpm 包，没有动它" "rpm package"
+expect fedora-rpm "没有另装一份" "! Not installed: LiteMiyu is already installed at"
+marked arch-aur "purge 的结尾" ok "Uninstalled LiteMiyu and deleted its configuration and data"
 if [ "$bad" = 0 ]; then echo "── 都过了"; else echo "── 有没过的，看 $R 下的记录"; exit 1; fi

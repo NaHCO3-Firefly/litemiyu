@@ -32,7 +32,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: 安装
-        run: sh install.sh
+        run: |
+          sh install.sh | tee first.txt
+          # 结尾一句结论；装完以后脚本自己试运行过一次（印出它答的版本）
+          grep -q '^✓ 安装成功：LiteMiyu ' first.txt
+          grep -q '✓ 试运行：litemiyu ' first.txt
       - name: 装上了，再跑一次说已经是最新版
         run: |
           export PATH="$HOME/.local/bin:$PATH"
@@ -40,9 +44,9 @@ jobs:
           litemiyu --version
           latest=$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/miyu-agent/litemiyu/releases/latest)
           test "$(litemiyu --version)" = "litemiyu ${latest##*/v}"
-          # Homebrew 的一路「已经装了」这句是 brew 自己印在标准错误里的。
+          # 三路都由脚本自己印这一句（Homebrew 的一路 brew 自己的输出进了记录文件，脚本照版本号判断）。
           sh install.sh 2>&1 | tee again.txt
-          grep -qE '最新版|already installed' again.txt
+          grep -q '^✓ 已经是最新版：LiteMiyu ' again.txt
       - name: 装 shell 集成
         run: |
           export PATH="$HOME/.local/bin:$PATH"
@@ -53,7 +57,8 @@ jobs:
       - name: 卸载并删数据
         run: |
           export PATH="$HOME/.local/bin:$PATH"
-          sh install.sh purge --yes
+          sh install.sh purge --yes | tee purge.txt
+          grep -q '^✓ 已卸载 LiteMiyu，并删除了配置和数据' purge.txt
           hash -r
           if command -v litemiyu; then echo "程序还在"; exit 1; fi
           if grep -q 'litemiyu shellhook' ~/.bashrc; then echo "shell 集成还在"; exit 1; fi
