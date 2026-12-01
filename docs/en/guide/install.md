@@ -119,7 +119,7 @@ The program is installed at `/usr/bin/litemiyu`, and the licenses under `/usr/sh
     sudo zypper install --allow-unsigned-rpm "./litemiyu-${version}-1.${arch}.rpm"     # openSUSE
     ```
 
-    The package is not signed, so openSUSE needs `--allow-unsigned-rpm`. The checksum in the previous step guarantees that the package is intact.
+    The package is not signed, so openSUSE needs `--allow-unsigned-rpm`. On Fedora and RHEL, install it with `dnf install` as shown above; recent releases refuse an unsigned package given to `rpm -i` directly unless you add `--nosignature`. The checksum in the previous step guarantees that the package is intact.
 
 - Upgrade: download the package of the new version and install it with the same command; it replaces the old version.
 - Uninstall: `sudo dnf remove litemiyu` (Fedora, RHEL) or `sudo zypper remove litemiyu` (openSUSE).

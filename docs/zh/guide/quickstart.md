@@ -8,16 +8,61 @@
 
 ## 安装
 
-LiteMiyu 只有一个程序文件 `litemiyu`，放进 `PATH` 就算装好了。支持 Linux、macOS、BSD 等 POSIX 兼容的系统；Windows 上可以在 WSL2 里使用 Linux 的版本。
+LiteMiyu 只有一个程序文件 `litemiyu`，放进 `PATH` 就算装好了。支持 Linux、macOS、BSD 等 POSIX 兼容的系统。
 
-- Arch Linux：推荐从 AUR 安装，运行 `paru -S litemiyu-bin`。
-- macOS（Apple 芯片）：推荐用 Homebrew 安装，运行 `brew install miyu-agent/tap/litemiyu`。
-- Debian、Ubuntu、Fedora 等发行版：到[发行版页面](https://github.com/miyu-agent/litemiyu/releases)下载 deb 或 rpm 包安装。
-- 已经装了 Node.js 的电脑：也可以运行 `npm install -g litemiyu`。
-- 其他 Linux 发行版、macOS（Apple 芯片）：到[发行版页面](https://github.com/miyu-agent/litemiyu/releases)下载对应系统的压缩包，解压后把里面的 `litemiyu` 放进 `~/.local/bin`。
-- Intel 芯片的 Mac、BSD 和其他 POSIX 兼容的系统：没有发行包，需要从源码编译。
+不同操作系统的安装方式不同，注意区分。有多种安装方式的情况下任选其一即可。
 
-每种装法的完整步骤、校验方法、升级和卸载见[安装、升级、卸载](install.md)。
+>以下提到的所有包都可以在[发行版页面](https://github.com/miyu-agent/litemiyu/releases)的`Assets`中下载，更详细的安装相关文档看：[安装、升级、卸载](install.md)。
+
+### Windows 用户
+
+LiteMiyu 没有 Windows 的版本，请在 WSL2 里按照下面 Linux 的方式安装。
+
+### MacOS 用户
+
+- Homebrew
+
+    ```sh
+    brew install miyu-agent/tap/litemiyu
+    ```
+
+- 安装脚本
+
+    ```sh
+    curl -fsSL https://shorin.xyz/litemiyusetup | sh
+    ```
+
+发行包只有 Apple 芯片的版本，Intel 芯片的 Mac 需要[从源码编译](install.md#从源码编译)。
+
+### Arch Linux 用户
+
+- AUR
+
+    ```
+    paru -S litemiyu-bin
+    ```
+
+### 其他 Linux 用户
+
+- 安装脚本
+
+    ```sh
+    curl -fsSL https://shorin.xyz/litemiyusetup | sh
+    ```
+
+- 从[发行版页面](https://github.com/miyu-agent/litemiyu/releases)下载
+
+    下载对应自己发行版的包（deb、rpm）。
+
+### 其他安装方式
+
+- 已经装了 Node.js 的电脑也可以用 npm 安装：
+
+    ```sh
+    npm install -g litemiyu
+    ```
+
+- BSD 和其他 POSIX 兼容的系统没有发行包，需要[从源码编译](install.md#从源码编译)。
 
 安装完成后运行：
 

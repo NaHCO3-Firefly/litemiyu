@@ -8,16 +8,61 @@ This page gets LiteMiyu installed, walks you through the first-run setup, sends 
 
 ## Install
 
-LiteMiyu is a single program file, `litemiyu`. Once it is on your `PATH`, it is installed. It runs on Linux, macOS, BSD and other POSIX-compatible systems; on Windows, use the Linux build inside WSL2.
+LiteMiyu is a single program file, `litemiyu`. Once it is on your `PATH`, it is installed. It runs on Linux, macOS, BSD and other POSIX-compatible systems.
 
-- Arch Linux: install from the AUR with `paru -S litemiyu-bin`. This is the recommended way.
-- macOS (Apple silicon): install with Homebrew, `brew install miyu-agent/tap/litemiyu`. This is the recommended way.
-- Debian, Ubuntu, Fedora and similar distributions: download the deb or rpm package from the [releases page](https://github.com/miyu-agent/litemiyu/releases) and install it.
-- Machines that already have Node.js: `npm install -g litemiyu` works too.
-- Other Linux distributions and macOS (Apple silicon): download the archive for your system from the [releases page](https://github.com/miyu-agent/litemiyu/releases), unpack it, and put the `litemiyu` inside into `~/.local/bin`.
-- Intel Macs, BSD and other POSIX-compatible systems: there is no release package, so build from source.
+The way to install differs between operating systems, so pick the section for yours. Where several ways are listed, any one of them is enough.
 
-The full steps for each method, checksum verification, upgrading and uninstalling are in [Install, upgrade, uninstall](install.md).
+> Every package mentioned below can be downloaded from `Assets` on the [releases page](https://github.com/miyu-agent/litemiyu/releases). For the full installation guide, see [Install, upgrade, uninstall](install.md).
+
+### Windows
+
+There is no Windows build of LiteMiyu. Use WSL2 and follow the Linux instructions below.
+
+### macOS
+
+- Homebrew
+
+    ```sh
+    brew install miyu-agent/tap/litemiyu
+    ```
+
+- Install script
+
+    ```sh
+    curl -fsSL https://shorin.xyz/litemiyusetup | sh
+    ```
+
+Release packages exist only for Apple silicon. On an Intel Mac, [build from source](install.md#building-from-source).
+
+### Arch Linux
+
+- AUR
+
+    ```
+    paru -S litemiyu-bin
+    ```
+
+### Other Linux distributions
+
+- Install script
+
+    ```sh
+    curl -fsSL https://shorin.xyz/litemiyusetup | sh
+    ```
+
+- Download from the [releases page](https://github.com/miyu-agent/litemiyu/releases)
+
+    Download the package for your distribution (deb or rpm).
+
+### Other ways to install
+
+- A machine that already has Node.js can also install with npm:
+
+    ```sh
+    npm install -g litemiyu
+    ```
+
+- BSD and other POSIX-compatible systems have no release package, so [build from source](install.md#building-from-source).
 
 After installing, run:
 

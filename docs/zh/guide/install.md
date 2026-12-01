@@ -119,7 +119,7 @@ curl -fsSL https://shorin.xyz/litemiyusetup | sh -s -- purge       # 卸载，�
     sudo zypper install --allow-unsigned-rpm "./litemiyu-${version}-1.${arch}.rpm"     # openSUSE
     ```
 
-    这个包没有签名，所以 openSUSE 上要加 `--allow-unsigned-rpm`。包的完整性由上一步的校验保证。
+    这个包没有签名，所以 openSUSE 上要加 `--allow-unsigned-rpm`。在 Fedora、RHEL 上请用上面的 `dnf install` 安装；直接用 `rpm -i` 安装时，新版本的系统会因为没有签名而拒绝，要加 `--nosignature`。包的完整性由上一步的校验保证。
 
 - 升级：下载新版本的包，用同样的命令安装，旧版本会被替换。
 - 卸载：`sudo dnf remove litemiyu`（Fedora、RHEL）或者 `sudo zypper remove litemiyu`（openSUSE）。
