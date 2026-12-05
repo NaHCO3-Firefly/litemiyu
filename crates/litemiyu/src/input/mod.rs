@@ -43,6 +43,7 @@ pub enum Action {
     /// `Ctrl+C` 清空了输入框：清掉的留着一份，提示按 `↑` 找回。
     Cleared,
     /// `Ctrl+Z`：挂起到后台，`fg` 回来接着用（Miyu 蓝图「按键」）。
+    #[cfg(unix)]
     Suspend,
     /// `Ctrl+G`：用编辑器写输入框里的话（Miyu 蓝图「按键」）。
     Compose,
@@ -222,7 +223,10 @@ impl InputBox {
             // Ctrl+Shift+C 在认得 kitty 键盘协议的终端里报成大写的 C。
             KeyCode::Char('c' | 'C') if ctrl => return self.ctrl_c(),
             KeyCode::Char('d') if ctrl && self.editor.is_empty() => return Action::Quit,
+            #[cfg(unix)]
             KeyCode::Char('z') if ctrl => return Action::Suspend,
+            #[cfg(not(unix))]
+            KeyCode::Char('z') if ctrl => return Action::None,
             KeyCode::Char('g') if ctrl => return Action::Compose,
             // 回到输入框开头（2026-09-30 项目主人改：原来是全选）。
             KeyCode::Char('a') if ctrl => self.editor.move_to(0, false),
@@ -261,6 +265,11 @@ impl InputBox {
         picture: &str,
         mut image: impl FnMut(&std::path::Path) -> bool,
     ) -> bool {
+        #[cfg(windows)]
+        let home = std::env::var("USERPROFILE")
+            .or_else(|_| std::env::var("HOME"))
+            .ok();
+        #[cfg(not(windows))]
         let home = std::env::var("HOME").ok();
         let Some(items) = dropped::dropped(text, home.as_deref()) else {
             return false;

@@ -92,6 +92,7 @@ fn a_log_broken_in_the_middle_opens_view_only_from_the_list() {
     );
 }
 
+#[cfg(unix)]
 #[test]
 fn a_session_unreadable_for_now_is_retried_in_a_few_seconds() {
     use std::os::unix::fs::PermissionsExt;

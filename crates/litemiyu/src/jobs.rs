@@ -174,6 +174,7 @@ impl Jobs {
     }
 
     /// 还没结束的任务有几个（后台命令、子代理都算）：shell 集成等它们都报了才算了结（`app/inline.rs`）。
+    #[cfg(unix)]
     pub fn pending(&self) -> usize {
         self.all.iter().filter(|job| job.ended.is_none()).count()
     }

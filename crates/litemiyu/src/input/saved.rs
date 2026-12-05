@@ -120,6 +120,7 @@ fn open(path: &Path, append: bool) -> std::io::Result<std::fs::File> {
     } else {
         options.truncate(true);
     }
+    #[cfg(unix)]
     {
         use std::os::unix::fs::OpenOptionsExt;
         options.mode(0o600);
@@ -236,9 +237,12 @@ mod tests {
         assert_eq!(back[1].draft.blocks.len(), 1, "粘贴块原样回来");
         assert_eq!(back[1].draft.blocks[0].text, "a\nb\nc");
         assert!(back[2].draft.blocks.is_empty());
-        use std::os::unix::fs::PermissionsExt;
-        let mode = std::fs::metadata(&path).unwrap().permissions().mode();
-        assert_eq!(mode & 0o777, 0o600, "只给自己读写");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(&path).unwrap().permissions().mode();
+            assert_eq!(mode & 0o777, 0o600, "只给自己读写");
+        }
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

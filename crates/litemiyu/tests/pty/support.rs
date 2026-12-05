@@ -391,6 +391,7 @@ impl Session {
     }
 
     /// 程序的进程号（`/proc/<号>` 看它开着什么）。
+    #[cfg(unix)]
     pub fn pid(&self) -> Option<u32> {
         self.child.lock().expect("锁得上").process_id()
     }
@@ -518,6 +519,7 @@ impl Session {
     }
 
     /// 第 `row` 行第 `col` 列那一格加了下划线；屏幕外的是假。
+    #[cfg(unix)]
     pub fn underlined(&self, row: u16, col: u16) -> bool {
         let parser = self.screen.lock().expect("锁得上");
         parser

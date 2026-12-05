@@ -17,6 +17,7 @@
 //! `.SRCINFO` 要 `makepkg --printsrcinfo` 出，在 Arch 上做。
 
 use std::fs;
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -122,10 +123,13 @@ pub fn run(args: &[String]) -> Result<(), String> {
         ready.extend(npm(&packaging, &root, archives, version, &values, &out)?);
     }
     for (path, bytes, mode) in ready {
+        #[cfg(not(unix))]
+        let _ = mode;
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent).map_err(|e| format!("{}：{e}", parent.display()))?;
         }
         fs::write(&path, bytes).map_err(|e| format!("{}：{e}", path.display()))?;
+        #[cfg(unix)]
         fs::set_permissions(&path, fs::Permissions::from_mode(mode))
             .map_err(|e| format!("{}：{e}", path.display()))?;
         println!("写好了 {}", path.display());

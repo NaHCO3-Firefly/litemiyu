@@ -23,6 +23,10 @@ pub use staging::{Staging, is_staged};
 ///
 /// 写终端失败时返回错误。
 pub fn copy(text: &str) -> io::Result<()> {
+    #[cfg(target_os = "windows")]
+    if std::env::var_os("SSH_TTY").is_none() {
+        let _ok = lm_win32::clipboard::write_text(text);
+    }
     if cfg!(target_os = "macos") && std::env::var_os("SSH_TTY").is_none() {
         pbcopy(text);
     }

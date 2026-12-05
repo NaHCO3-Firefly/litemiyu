@@ -56,6 +56,11 @@ impl Ready {
             updates: loaded.updates,
             routes,
             tools: Arc::new(tools),
+            #[cfg(windows)]
+            home: std::env::var_os("USERPROFILE")
+                .or_else(|| std::env::var_os("HOME"))
+                .map(PathBuf::from),
+            #[cfg(not(windows))]
             home: std::env::var_os("HOME").map(PathBuf::from),
             rescue: true,
             // 应急模式不提示被忽略的几样（`app/checkup.rs`）。

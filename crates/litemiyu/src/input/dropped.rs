@@ -72,11 +72,25 @@ fn words(text: &str) -> Option<Vec<String>> {
 /// 一段换成路径：`file://` 的去掉头、解开 `%XX`；`~` 换成家目录；只认绝对路径。
 fn path(word: &str, home: Option<&str>) -> Option<PathBuf> {
     let text = match word.strip_prefix("file://") {
-        Some(rest) => unescape(rest.strip_prefix("localhost").unwrap_or(rest))?,
+        Some(rest) => {
+            let unescaped = unescape(rest.strip_prefix("localhost").unwrap_or(rest))?;
+            if cfg!(windows)
+                && let Some(tail) = unescaped.strip_prefix('/')
+                && tail.as_bytes().get(1) == Some(&b':')
+            {
+                tail.to_string()
+            } else {
+                unescaped
+            }
+        }
         None => word.to_string(),
     };
     let text = match (text.strip_prefix('~'), home) {
-        (Some(rest), Some(home)) if rest.is_empty() || rest.starts_with('/') => {
+        (Some(rest), Some(home))
+            if rest.is_empty()
+                || rest.starts_with('/')
+                || (cfg!(windows) && rest.starts_with('\\')) =>
+        {
             format!("{home}{rest}")
         }
         _ => text,
@@ -137,7 +151,14 @@ mod tests {
             found(&shot_text.replace('\\', r"\\").replace(' ', r"\ ")),
             Some(vec![shot.clone()])
         );
-        let uri = format!("file://{}", shot_text.replace(' ', "%20"));
+        let uri = if shot_text.starts_with('/') {
+            format!("file://{}", shot_text.replace(' ', "%20"))
+        } else {
+            format!(
+                "file:///{}",
+                shot_text.replace('\\', "/").replace(' ', "%20")
+            )
+        };
         let encoded = uri.replace("截图", "%E6%88%AA%E5%9B%BE");
         assert_eq!(found(&encoded), Some(vec![shot.clone()]));
         // kitty：一行一个、不加引号，名字带空格的整行是一个；目录也算。

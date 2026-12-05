@@ -6,8 +6,11 @@
 /// - Windows Terminal（认 `WT_SESSION`，WSL 里跑也有）一条都不写：它把没上屏的拼音插进光标那一行、推开后面的字，
 ///   提示接在拼音后面和它挤在一起；拼音上屏前程序看不到它，没法当场让开（2026-10-24 项目主人定：那里不写提示）。
 ///
-/// 原来没有作业控制的系统（Windows）另去掉 `Ctrl+Z` 挂起那条；只管 Unix 以后（LM-5）都有作业控制，那一支去掉了。
+/// 没有作业控制的系统（Windows）另去掉 `Ctrl+Z` 挂起那条。
 pub fn fit(tips: &mut Vec<String>, home: &mut String, var: impl Fn(&str) -> Option<String>) {
+    if !cfg!(unix) {
+        tips.retain(|tip| !tip.contains("Ctrl+Z"));
+    }
     if var("WT_SESSION").is_some() {
         tips.clear();
         home.clear();

@@ -21,6 +21,7 @@
 //! - macOS：`otool -L` 列的库只许是 [`MACOS_LIBRARIES`] 里那几个系统自带的。
 
 use std::fs;
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -110,6 +111,7 @@ pub fn dist(build: &Build, args: &[String]) -> Result<(), String> {
     put(&root.join("LICENSE"), &stage.join("LICENSE"), 0o644)?;
     let notice = stage.join(notices::PATH);
     fs::write(&notice, listed).map_err(|e| format!("{}：{e}", notice.display()))?;
+    #[cfg(unix)]
     fs::set_permissions(&notice, fs::Permissions::from_mode(0o644))
         .map_err(|e| format!("{}：{e}", notice.display()))?;
     let archive = out.join(format!("{name}.tar.gz"));
@@ -448,6 +450,7 @@ fn program_problems(program: &Path, scratch: &Path, version: &str, build: &Build
     let Ok(meta) = fs::metadata(program) else {
         return vec!["包里没有 litemiyu".to_owned()];
     };
+    #[cfg(unix)]
     if meta.permissions().mode() & 0o111 == 0 {
         problems.push("litemiyu 不可执行".to_owned());
     }
@@ -700,10 +703,16 @@ fn version(manifest: &str) -> Result<String, String> {
 }
 
 /// 拷一份、设好权限。
-fn put(from: &Path, to: &Path, mode: u32) -> Result<(), String> {
+fn put(
+    from: &Path,
+    to: &Path,
+    #[cfg_attr(not(unix), allow(unused))] mode: u32,
+) -> Result<(), String> {
     fs::copy(from, to).map_err(|e| format!("{} 拷不到 {}：{e}", from.display(), to.display()))?;
+    #[cfg(unix)]
     fs::set_permissions(to, fs::Permissions::from_mode(mode))
-        .map_err(|e| format!("{}：{e}", to.display()))
+        .map_err(|e| format!("{}：{e}", to.display()))?;
+    Ok(())
 }
 
 /// 跑一个外面的工具，交回它印的；不成就报出来是哪一条。

@@ -195,6 +195,7 @@ fn row(bytes: &mut Vec<u8>, y: usize, cells: &[Cell]) -> io::Result<()> {
 /// # Errors
 ///
 /// 往内存里写不会错；照 `write!` 的样子交回。
+#[cfg(unix)]
 pub fn inline_row(bytes: &mut Vec<u8>, cells: &[Cell]) -> io::Result<()> {
     let end = cells
         .iter()

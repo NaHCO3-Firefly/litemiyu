@@ -3,11 +3,15 @@
 //!
 //! 经 SSH 连过来时读的是那台机器的剪贴板；要粘手边的东西，用终端自己的粘贴（走括号粘贴，不经这里）。
 
+#[cfg(not(target_os = "windows"))]
 use std::io::Read;
+#[cfg(not(target_os = "windows"))]
 use std::process::{Command, Stdio};
+#[cfg(not(target_os = "windows"))]
 use std::time::{Duration, Instant};
 
 /// 一个剪贴板命令最多等多久。
+#[cfg(not(target_os = "windows"))]
 pub(super) fn wait() -> Duration {
     Duration::from_secs(1)
 }
@@ -18,8 +22,16 @@ pub enum Unreadable {
     /// 剪贴板命令读到了东西，但不是字（`wl-paste` 交出的是原始字节），也不是认得的图片。
     NotText,
     /// 剪贴板里的东西超过了一次读的上限（[`READ_LIMIT`]）。
+    #[cfg_attr(
+        target_os = "windows",
+        allow(dead_code, reason = "Windows 由 Win32 读取")
+    )]
     TooBig,
     /// 这台机器上一个剪贴板命令都没装。
+    #[cfg_attr(
+        target_os = "windows",
+        allow(dead_code, reason = "Windows 由 Win32 读取")
+    )]
     Missing,
     /// 剪贴板命令装了，但是失败了、卡住了。
     Failed,
@@ -30,10 +42,21 @@ pub enum Unreadable {
 /// # Errors
 ///
 /// 读不到字的照原因交回 [`Unreadable`]。
+#[cfg(not(target_os = "windows"))]
 pub fn read() -> Result<String, Unreadable> {
     read_with(&candidates(this_os(), wayland()), wait())
 }
 
+#[cfg(target_os = "windows")]
+pub fn read() -> Result<String, Unreadable> {
+    match lm_win32::clipboard::read_text() {
+        lm_win32::clipboard::ReadText::Ok(text) => Ok(text),
+        lm_win32::clipboard::ReadText::NotText => Err(Unreadable::NotText),
+        lm_win32::clipboard::ReadText::Failed => Err(Unreadable::Failed),
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
 fn this_os() -> Os {
     if cfg!(target_os = "macos") {
         Os::Mac
@@ -42,11 +65,13 @@ fn this_os() -> Os {
     }
 }
 
+#[cfg(not(target_os = "windows"))]
 fn wayland() -> bool {
     std::env::var_os("WAYLAND_DISPLAY").is_some()
 }
 
 /// 哪种系统。
+#[cfg(not(target_os = "windows"))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Os {
     /// Linux、BSD：X11、Wayland 的剪贴板命令。
@@ -56,6 +81,7 @@ pub(super) enum Os {
 }
 
 /// 这种系统上依次试哪些命令（命令、参数）。Linux、BSD 有 Wayland 的先试 `wl-paste`。
+#[cfg(not(target_os = "windows"))]
 pub(super) fn candidates(os: Os, wayland: bool) -> Vec<(&'static str, &'static [&'static str])> {
     match os {
         Os::Mac => vec![("pbpaste", &[])],
@@ -72,6 +98,7 @@ pub(super) fn candidates(os: Os, wayland: bool) -> Vec<(&'static str, &'static [
 }
 
 /// 依次试 `list` 里的命令，第一个成功退出的算数；每个最多等 `wait`。
+#[cfg(not(target_os = "windows"))]
 pub(super) fn read_with(list: &[(&str, &[&str])], wait: Duration) -> Result<String, Unreadable> {
     // 不是 UTF-8 的（剪贴板里是原始字节）不硬转成一串替代符（2026-10-22 项目主人在确认的理由里 `Ctrl+V`，贴进来一大片
     // 乱码）：接着试下一个命令。都读不成字的照最说明问题的那个原因说：读到了不是字的、太大的、失败的、一个都没装的。
@@ -97,9 +124,11 @@ pub(super) fn read_with(list: &[(&str, &[&str])], wait: Duration) -> Result<Stri
 }
 
 /// 读进来的输出最多这么多字节（16 MiB），多出来的不读：剪贴板里塞了几百兆的东西，不能全读进内存。
+#[cfg(not(target_os = "windows"))]
 pub(super) const READ_LIMIT: u64 = 16 << 20;
 
 /// 跑一个剪贴板命令的结局。
+#[cfg(not(target_os = "windows"))]
 pub(super) enum Ran {
     /// 成功退出，这是它的输出。
     Out(Vec<u8>),
@@ -112,6 +141,7 @@ pub(super) enum Ran {
 }
 
 /// 跑一个命令，读它的输出；没装、失败、到点还没完、超过 [`READ_LIMIT`] 的交回 `None`（[`run`]）。
+#[cfg(not(target_os = "windows"))]
 pub(super) fn run_bytes(cmd: &str, args: &[&str], wait: Duration) -> Option<Vec<u8>> {
     match run(cmd, args, wait) {
         Ran::Out(out) => Some(out),
@@ -122,6 +152,7 @@ pub(super) fn run_bytes(cmd: &str, args: &[&str], wait: Duration) -> Option<Vec<
 /// 跑一个命令，读它的输出，照结局交回（到点的杀掉）。输出边跑边在另一个
 /// 线程里读：剪贴板里东西多时（超过管道的缓冲），命令要等人读走才写得完、才会退出。读的线程也只等到点：命令起的后台进程
 /// 继承了标准输出、还拿着管道时，读的线程读不到头，到点就不管它（它读到头自己退出），不把界面卡住（审计 #055）。
+#[cfg(not(target_os = "windows"))]
 pub(super) fn run(cmd: &str, args: &[&str], wait: Duration) -> Ran {
     let spawned = Command::new(cmd)
         .env_remove(crate::rescue::API_KEY)
@@ -189,7 +220,9 @@ pub(super) fn run(cmd: &str, args: &[&str], wait: Duration) -> Ran {
 }
 
 /// 命令退出以后，读的线程最少再等这么久读完管道里剩下的。
+#[cfg(not(target_os = "windows"))]
 const TAIL: Duration = Duration::from_millis(100);
 
 #[cfg(test)]
+#[cfg(not(target_os = "windows"))]
 mod tests;

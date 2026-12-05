@@ -2,6 +2,7 @@
 //! 和它派出去的子代理、后台命令都了结；Ctrl+C、SIGTERM、`--timeout`、`--max-steps` 打断；最后有计划地停下会话（日志落好盘，
 //! 后台命令整组停掉）再收尾。界面那一套（终端、读按键的线程）一样都不起。
 
+#[cfg(unix)]
 use std::os::unix::net::UnixStream;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
@@ -367,6 +368,7 @@ impl Run {
 }
 
 /// SIGINT、SIGTERM 写进一对套接字，各一条线程读出来交给主线程（不轮询）。装不上的照常跑，只是收不到。
+#[cfg(unix)]
 pub(super) fn signals(tx: &mpsc::Sender<Event>) {
     for (signal, term) in [
         (signal_hook::consts::SIGINT, false),
@@ -394,3 +396,26 @@ pub(super) fn signals(tx: &mpsc::Sender<Event>) {
         if spawned.is_err() {}
     }
 }
+
+/// Windows 控制台 Ctrl+C / Ctrl+Break 信号转发给主循环。
+#[cfg(target_os = "windows")]
+pub(super) fn signals(tx: &mpsc::Sender<Event>) {
+    let (sig_tx, sig_rx) = mpsc::channel();
+    if !lm_win32::ctrl_c::register(sig_tx) {
+        return;
+    }
+    let tx = tx.clone();
+    let spawned = std::thread::Builder::new()
+        .name("signals".into())
+        .spawn(move || {
+            while let Ok(term) = sig_rx.recv() {
+                if tx.send(Event::Signal(term)).is_err() {
+                    return;
+                }
+            }
+        });
+    if spawned.is_err() {}
+}
+
+#[cfg(not(any(unix, target_os = "windows")))]
+pub(super) fn signals(_tx: &mpsc::Sender<Event>) {}

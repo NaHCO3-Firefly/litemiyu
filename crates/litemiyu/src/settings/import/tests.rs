@@ -1,6 +1,7 @@
 //! 从 Miyu 导入，往坏里测：全用造出来的假 Miyu 数据根（临时目录），绝不碰真实的家目录。每一种坏情况状态行是一句看得懂的
 //! 话，不崩；Miyu 的文件一个字节不动、不多一个文件；LiteMiyu 写不进时不留半截文件；假 key 不出现在任何给人看的字、日志里。
 
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
@@ -47,6 +48,7 @@ impl Scratch {
     fn secrets(&self, text: &str) -> &Scratch {
         let path = self.root().join("etc/private/secrets.toml");
         std::fs::write(&path, text).unwrap();
+        #[cfg(unix)]
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
         self
     }
@@ -79,6 +81,7 @@ impl Drop for Scratch {
 }
 
 /// 把改过的权限改回来，删得掉。
+#[cfg(unix)]
 fn restore(dir: &Path) {
     for sub in ["miyu/etc/private/secrets.toml", "miyu/etc/config.toml"] {
         // 没有这个文件的（这个测试没造）不用改。
@@ -89,6 +92,9 @@ fn restore(dir: &Path) {
     let config = Paths::under(&dir.join("lite")).config;
     if std::fs::set_permissions(config, std::fs::Permissions::from_mode(0o700)).is_err() {}
 }
+
+#[cfg(not(unix))]
+fn restore(_dir: &Path) {}
 
 fn press(settings: &mut Settings, code: KeyCode) {
     settings.key(KeyEvent::new(code, KeyModifiers::NONE));
@@ -449,46 +455,62 @@ fn keys_that_cannot_be_read_come_over_without_a_key() {
         "{names:?}"
     );
     // 密钥文件读不了（权限）。
-    let secrets = scratch.root().join("etc/private/secrets.toml");
-    std::fs::set_permissions(&secrets, std::fs::Permissions::from_mode(0o000)).unwrap();
-    if std::fs::read(&secrets).is_ok() {
-        return; // 在 root 底下跑：权限拦不住，这一种测不了。
+    #[cfg(unix)]
+    {
+        let secrets = scratch.root().join("etc/private/secrets.toml");
+        std::fs::set_permissions(&secrets, std::fs::Permissions::from_mode(0o000)).unwrap();
+        if std::fs::read(&secrets).is_ok() {
+            return; // 在 root 底下跑：权限拦不住，这一种测不了。
+        }
+        let mut settings = scratch.import();
+        let names = ticked(&settings);
+        assert!(
+            names
+                .iter()
+                .all(|n| n.contains("无法读取密钥库（权限不足），不导入密钥")),
+            "{names:?}"
+        );
+        press(&mut settings, KeyCode::Enter);
+        assert_eq!(status(&settings).1, Tone::Good);
+        let (config, secrets_text) = lite(&scratch);
+        assert!(!config.contains("key ="), "取不到的不写引用：{config}");
+        assert!(secrets_text.is_empty());
+        // 密钥文件写坏了。
+        restore(&scratch.0);
+        scratch.secrets(&format!("a = \"{FAKE}\n"));
+        let settings = scratch.import();
+        assert!(
+            ticked(&settings)
+                .iter()
+                .any(|n| n.contains("无法读取密钥库（格式错误）"))
+        );
+        no_fake(&settings);
+        // Miyu 的配置本身读不了。
+        std::fs::set_permissions(
+            scratch.root().join("etc/config.toml"),
+            std::fs::Permissions::from_mode(0o000),
+        )
+        .unwrap();
+        assert_eq!(
+            status(&scratch.import()).0,
+            "无法读取 Miyu 的配置：权限不足"
+        );
     }
-    let mut settings = scratch.import();
-    let names = ticked(&settings);
-    assert!(
-        names
-            .iter()
-            .all(|n| n.contains("无法读取密钥库（权限不足），不导入密钥")),
-        "{names:?}"
-    );
-    press(&mut settings, KeyCode::Enter);
-    assert_eq!(status(&settings).1, Tone::Good);
-    let (config, secrets_text) = lite(&scratch);
-    assert!(!config.contains("key ="), "取不到的不写引用：{config}");
-    assert!(secrets_text.is_empty());
-    // 密钥文件写坏了。
-    restore(&scratch.0);
-    scratch.secrets(&format!("a = \"{FAKE}\n"));
-    let settings = scratch.import();
-    assert!(
-        ticked(&settings)
-            .iter()
-            .any(|n| n.contains("无法读取密钥库（格式错误）"))
-    );
-    no_fake(&settings);
-    // Miyu 的配置本身读不了。
-    std::fs::set_permissions(
-        scratch.root().join("etc/config.toml"),
-        std::fs::Permissions::from_mode(0o000),
-    )
-    .unwrap();
-    assert_eq!(
-        status(&scratch.import()).0,
-        "无法读取 Miyu 的配置：权限不足"
-    );
+    #[cfg(not(unix))]
+    {
+        // 非 Unix 没有 chmod 000；仍测格式错误。
+        scratch.secrets(&format!("a = \"{FAKE}\n"));
+        let settings = scratch.import();
+        assert!(
+            ticked(&settings)
+                .iter()
+                .any(|n| n.contains("无法读取密钥库（格式错误）"))
+        );
+        no_fake(&settings);
+    }
 }
 
+#[cfg(unix)]
 #[test]
 fn a_read_only_config_dir_saves_nothing_and_leaves_no_half_file() {
     let scratch = Scratch::new("readonly");

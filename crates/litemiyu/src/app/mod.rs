@@ -16,6 +16,7 @@ mod files_page;
 mod frame;
 mod help;
 mod herdr;
+#[cfg(unix)]
 pub mod inline;
 mod jobs;
 mod jump;
@@ -239,6 +240,7 @@ impl App {
             Action::Copy(text) => self.copy(&text),
             Action::Open(path) => self.open_link(&path),
             Action::Quit => self.quit = true,
+            #[cfg(unix)]
             Action::Suspend => self.suspend = true,
             Action::Compose if self.rescue_refuses() => {}
             Action::Compose => self.compose(),

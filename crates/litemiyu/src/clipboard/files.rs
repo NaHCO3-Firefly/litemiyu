@@ -3,13 +3,16 @@
 //! 文件块。有 Wayland、装了 `wl-paste` 的只问它（`--list-types`），没有 Wayland、没装 `wl-paste` 才问 `xclip` 的 `TARGETS`。
 //! 每个命令最多等一会儿，卡住的放弃（`read.rs`）。Miyu 同一个文件里取截图的那一半在 `image.rs`。
 
+#[cfg(not(target_os = "windows"))]
 use super::read::{run_bytes, wait};
 
 /// 复制的文件那一种。
+#[cfg(not(target_os = "windows"))]
 pub(super) const FILES: &str = "text/uri-list";
 
 /// 剪贴板里是复制的文件：交回 `text/uri-list` 那几行；不是的、读不到的交回 `None`。认 Linux、BSD（X11、Wayland 一样）；macOS
 /// 不读（Finder 复制的文件另有一套，Miyu 也没做）。
+#[cfg(not(target_os = "windows"))]
 pub fn read_files() -> Option<String> {
     if cfg!(target_os = "macos") {
         return None;
@@ -18,7 +21,18 @@ pub fn read_files() -> Option<String> {
     linux_files(wayland, &System)
 }
 
+#[cfg(target_os = "windows")]
+pub fn read_files() -> Option<String> {
+    let paths = lm_win32::clipboard::read_files()?;
+    let lines: Vec<String> = paths
+        .into_iter()
+        .map(|p| p.to_string_lossy().into_owned())
+        .collect();
+    (!lines.is_empty()).then(|| lines.join("\n"))
+}
+
 /// 跑剪贴板命令（测试里换成假的）。
+#[cfg(not(target_os = "windows"))]
 pub(super) trait Runner {
     /// 这个命令装了。
     fn has(&self, cmd: &str) -> bool;
@@ -32,11 +46,14 @@ pub(super) trait Runner {
 
 /// 读图片内容最多等多久：几兆的截图要经管道整个读过来，macOS 的 `osascript` 还要先换成两倍长的十六进制，一秒不一定够
 /// （公开 CI 的 macOS 机器上 5 MiB 的图就超了）。问有哪几种、读字照旧只等一秒。
+#[cfg(not(target_os = "windows"))]
 pub(super) const IMAGE_WAIT: std::time::Duration = std::time::Duration::from_secs(3);
 
 /// 真的去跑。
+#[cfg(not(target_os = "windows"))]
 pub(super) struct System;
 
+#[cfg(not(target_os = "windows"))]
 impl Runner for System {
     fn has(&self, cmd: &str) -> bool {
         installed(cmd)
@@ -52,10 +69,12 @@ impl Runner for System {
 }
 
 /// 读一种的参数。
+#[cfg(not(target_os = "windows"))]
 pub(super) type Reader = fn(&str) -> Vec<&str>;
 
 /// 问哪个命令、怎么读一种：有 Wayland、装了 `wl-paste` 的只问它；没有 Wayland、没装 `wl-paste` 才问 X11 的 `xclip`
 /// （Miyu 2026-10-10 项目主人报：X11 那一侧卡着旧的）。交回命令、剪贴板说它有的几种（一行一种）、读一种的参数。
+#[cfg(not(target_os = "windows"))]
 pub(super) fn offered(wayland: bool, run: &dyn Runner) -> Option<(&'static str, String, Reader)> {
     let (cmd, read, list): (&str, Reader, Vec<&str>) = if wayland && run.has("wl-paste") {
         ("wl-paste", wl_paste, vec!["--list-types"])
@@ -67,6 +86,7 @@ pub(super) fn offered(wayland: bool, run: &dyn Runner) -> Option<(&'static str, 
 }
 
 /// Linux 取复制的文件：`text/uri-list` 那几行。
+#[cfg(not(target_os = "windows"))]
 fn linux_files(wayland: bool, run: &dyn Runner) -> Option<String> {
     let (cmd, types, read) = offered(wayland, run)?;
     if !types.lines().any(|t| t.trim() == FILES) {
@@ -78,22 +98,26 @@ fn linux_files(wayland: bool, run: &dyn Runner) -> Option<String> {
 }
 
 /// `wl-paste` 读 `mime` 那一种的参数。
+#[cfg(not(target_os = "windows"))]
 fn wl_paste(mime: &str) -> Vec<&str> {
     vec!["--type", mime]
 }
 
 /// `xclip` 读剪贴板里 `mime` 那一种（`TARGETS` 是有哪几种）的参数。
+#[cfg(not(target_os = "windows"))]
 fn xclip(mime: &str) -> Vec<&str> {
     vec!["-selection", "clipboard", "-t", mime, "-o"]
 }
 
 /// `cmd` 在 `PATH` 里找得到。
+#[cfg(not(target_os = "windows"))]
 fn installed(cmd: &str) -> bool {
     std::env::var_os("PATH")
         .is_some_and(|path| std::env::split_paths(&path).any(|dir| dir.join(cmd).is_file()))
 }
 
 #[cfg(test)]
+#[cfg(not(target_os = "windows"))]
 mod tests {
     use super::{Runner, linux_files};
 

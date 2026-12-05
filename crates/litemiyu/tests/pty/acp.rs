@@ -965,6 +965,7 @@ fn a_closed_session_is_gone_from_the_connection_and_resume_reopens_it_without_re
 
 /// 假的 MCP 服务：一个 `/bin/sh` 脚本，在标准输入输出上一行一条。只认旧时代的握手（`server/discover` 回「没有这个方法」），
 /// 有一件只读的工具 `whoami`，回环境变量 `FAKE_TOKEN` 和自己的第一个参数。
+#[cfg(unix)]
 const FAKE_MCP: &str = r#"#!/bin/sh
 while IFS= read -r line; do
   id=$(printf '%s\n' "$line" | sed -n 's/.*"id":\([0-9][0-9]*\).*/\1/p')
@@ -982,6 +983,7 @@ while IFS= read -r line; do
 done
 "#;
 
+#[cfg(unix)]
 #[test]
 fn mcp_servers_from_the_editor_are_connected_and_their_tools_can_be_called() {
     use std::io::Read as _;

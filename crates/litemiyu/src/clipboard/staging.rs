@@ -12,6 +12,7 @@ use std::collections::hash_map::DefaultHasher;
 use std::fs;
 use std::hash::{Hash, Hasher};
 use std::io::Write;
+#[cfg(unix)]
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -73,12 +74,15 @@ impl Staging {
             Place::Disk(dir) => {
                 let file = dir.join(name);
                 if !file.is_file() {
-                    fs::DirBuilder::new()
-                        .recursive(true)
-                        .mode(0o700)
-                        .create(dir)?;
+                    let mut builder = fs::DirBuilder::new();
+                    builder.recursive(true);
+                    #[cfg(unix)]
+                    builder.mode(0o700);
+                    builder.create(dir)?;
                     let mut options = fs::OpenOptions::new();
-                    options.write(true).create_new(true).mode(0o600);
+                    options.write(true).create_new(true);
+                    #[cfg(unix)]
+                    options.mode(0o600);
                     options.open(&file)?.write_all(&bytes)?;
                 }
                 Ok(file)
@@ -131,6 +135,7 @@ fn sweep(root: &Path, me: u32, alive: impl Fn(u32) -> bool) {
 }
 
 /// 这个进程还在不在：发一个空信号试试，没权限的也算在。
+#[cfg(unix)]
 fn alive(pid: u32) -> bool {
     use rustix::process::{Pid, test_kill_process};
     let Some(pid) = i32::try_from(pid).ok().and_then(Pid::from_raw) else {
@@ -142,8 +147,20 @@ fn alive(pid: u32) -> bool {
     }
 }
 
+/// Windows 下通过 Win32 句柄查询进程是否仍在运行。
+#[cfg(target_os = "windows")]
+fn alive(pid: u32) -> bool {
+    lm_win32::job::process_alive(pid)
+}
+
+#[cfg(not(any(unix, target_os = "windows")))]
+fn alive(_pid: u32) -> bool {
+    false
+}
+
 #[cfg(test)]
 mod tests {
+    #[cfg(unix)]
     use std::os::unix::fs::PermissionsExt;
 
     use super::{Staging, sweep};
@@ -188,8 +205,12 @@ mod tests {
             .join(std::process::id().to_string());
         assert_eq!(first.parent(), Some(dir.as_path()));
         assert_eq!(std::fs::read(&first).unwrap(), b"\x89PNG one");
-        let mode = |path: &std::path::Path| path.metadata().unwrap().permissions().mode() & 0o777;
-        assert_eq!((mode(&dir), mode(&first)), (0o700, 0o600), "只给自己看");
+        #[cfg(unix)]
+        {
+            let mode =
+                |path: &std::path::Path| path.metadata().unwrap().permissions().mode() & 0o777;
+            assert_eq!((mode(&dir), mode(&first)), (0o700, 0o600), "只给自己看");
+        }
         assert!(super::is_staged(&first) && !super::is_staged(&cache.join("a.png")));
         assert!(!super::is_staged(std::path::Path::new(
             "/home/me/tui/a.png"

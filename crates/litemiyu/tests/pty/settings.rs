@@ -4,6 +4,7 @@
 //! - 有配置时 `litemiyu config` 直接进配置界面，改一项、存，配置文件里只多出这一项，注释和先后不变；主菜单 Esc 退出程序。
 //! - 对话里 `/config` 进的是同一个界面，Esc 回对话。
 
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 
 use crate::replies::says;
@@ -93,8 +94,11 @@ fn a_first_run_sets_up_a_provider_and_then_talks_to_it() {
             .unwrap()
             .contains("sk-pty-secret")
     );
-    let mode = std::fs::metadata(&secrets).unwrap().permissions().mode() & 0o777;
-    assert_eq!(mode, 0o600, "密钥文件只有自己能读");
+    #[cfg(unix)]
+    {
+        let mode = std::fs::metadata(&secrets).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o600, "密钥文件只有自己能读");
+    }
     let stored = session.data().join("cache/models/providers/deepseek.json");
     session.wait_until("列到的模型名存下", |_| {
         std::fs::read_to_string(&stored).is_ok_and(|text| text.contains("m-listed"))

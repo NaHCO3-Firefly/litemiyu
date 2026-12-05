@@ -10,13 +10,19 @@
 //! 看，这里先醒过来，再让 crossterm 不等地读，它照旧交出 `Resize`。空闲时这条线程照旧睡着，不定时醒（界面线第二趟
 //! 量过）。
 
-use std::io::{self, Read, Write};
+use std::io;
+#[cfg(unix)]
+use std::io::{Read, Write};
+#[cfg(unix)]
 use std::os::unix::net::UnixStream;
+#[cfg(target_os = "windows")]
+use std::sync::Arc;
 use std::sync::mpsc;
 use std::thread;
 use std::time::{Duration, Instant};
 
 use crossterm::event::{self, Event};
+#[cfg(unix)]
 use rustix::event::{PollFd, PollFlags, Timespec, poll};
 
 use crate::theme::{Catch, Caught, Rgb, Which};
@@ -82,8 +88,11 @@ enum Control {
 /// 拿着读按键的线程：叫它停下、接着读。
 pub struct Reader {
     control: mpsc::Sender<Control>,
-    /// 敲门的一头：往里写一个字，等在 `poll` 上的线程醒过来看 `control`。
+    /// 敲门的一头：往里写一个字（Unix）或置位内核事件（Windows），等在终端上的线程醒过来看 `control`。
+    #[cfg(unix)]
     knock: UnixStream,
+    #[cfg(target_os = "windows")]
+    knock: Arc<lm_win32::console::ConsoleWake>,
 }
 
 impl Reader {
@@ -93,8 +102,11 @@ impl Reader {
         if self.control.send(Control::Pause(done)).is_err() {
             return;
         }
+        #[cfg(unix)]
         // 写不进的是线程已经退了：下面的等也当场回。
         (&self.knock).write_all(b"p").unwrap_or_default();
+        #[cfg(target_os = "windows")]
+        self.knock.wake();
         wait.recv().unwrap_or_default();
     }
 
@@ -104,15 +116,31 @@ impl Reader {
     }
 }
 
+#[cfg(unix)]
+type Door = UnixStream;
+#[cfg(target_os = "windows")]
+type Door = Arc<lm_win32::console::ConsoleWake>;
+#[cfg(not(any(unix, target_os = "windows")))]
+type Door = ();
+
 /// 起读按键的线程：读到一个交给 `send`。`send` 交回假的（主循环那一头不收了），或者终端读不了了，线程自己结束。
 ///
 /// # Errors
 ///
-/// 系统不让起线程、开不了本机套接字、登记不了 `SIGWINCH`。
+/// 系统不让起线程、开不了唤醒信道，或登记不了终端信号。
 pub fn spawn(send: impl Fn(Got) -> bool + Send + 'static) -> io::Result<Reader> {
-    let (knock, door) = UnixStream::pair()?;
-    door.set_nonblocking(true)?;
-    signal_hook::low_level::pipe::register(signal_hook::consts::SIGWINCH, knock.try_clone()?)?;
+    #[cfg(unix)]
+    let (knock, door) = {
+        let (knock, door) = UnixStream::pair()?;
+        door.set_nonblocking(true)?;
+        signal_hook::low_level::pipe::register(signal_hook::consts::SIGWINCH, knock.try_clone()?)?;
+        (knock, door)
+    };
+    #[cfg(target_os = "windows")]
+    let (knock, door) = {
+        let wake = Arc::new(lm_win32::console::ConsoleWake::new()?);
+        (Arc::clone(&wake), wake)
+    };
     let (control, orders) = mpsc::channel();
     thread::Builder::new()
         .name("keys".into())
@@ -123,7 +151,7 @@ pub fn spawn(send: impl Fn(Got) -> bool + Send + 'static) -> io::Result<Reader> 
 
 /// 线程的主体：先把 crossterm 手里不用等就有的事件都读出来，收成一批交出去（不括起来的粘贴在这里认，`unbracketed.rs`），
 /// 再睡在终端和门上等。
-fn run(send: &impl Fn(Got) -> bool, door: &UnixStream, orders: &mpsc::Receiver<Control>) {
+fn run(send: &impl Fn(Got) -> bool, door: &Door, orders: &mpsc::Receiver<Control>) {
     let mut catch = Catch::default();
     let mut bursts = Bursts::default();
     let mut asked = false;
@@ -136,9 +164,20 @@ fn run(send: &impl Fn(Got) -> bool, door: &UnixStream, orders: &mpsc::Receiver<C
             if hung() {
                 return fail(send, &pass, &mut catch, &mut bursts, burst, hung_up());
             }
+            #[cfg(target_os = "windows")]
+            let before = lm_win32::console::pending_console_events().unwrap_or(0);
             match event::poll(Duration::ZERO) {
                 Ok(true) => {}
-                Ok(false) => break,
+                Ok(false) => {
+                    #[cfg(target_os = "windows")]
+                    {
+                        let after = lm_win32::console::pending_console_events().unwrap_or(0);
+                        if after > 0 && after < before {
+                            continue;
+                        }
+                    }
+                    break;
+                }
                 Err(error) => return fail(send, &pass, &mut catch, &mut bursts, burst, error),
             }
             let caught = match event::read() {
@@ -233,7 +272,8 @@ enum Woke {
 ///
 /// 等的是 0 号文件描述符本身（占用 四 A6）：标准库的 `io::stdin()` 头一回调就给进程造一份 8 KiB 的读缓冲，这里只要它的
 /// 描述符、从来不经它读（按键由 crossterm 读），那 8 KiB 白占着。
-fn wait(door: &UnixStream, limit: Option<Duration>) -> io::Result<Woke> {
+#[cfg(unix)]
+fn wait(door: &Door, limit: Option<Duration>) -> io::Result<Woke> {
     let stdin = rustix::stdio::stdin();
     let mut fds = [
         PollFd::new(&stdin, PollFlags::IN),
@@ -260,7 +300,18 @@ fn wait(door: &UnixStream, limit: Option<Duration>) -> io::Result<Woke> {
     Ok(Woke::Terminal)
 }
 
+#[cfg(target_os = "windows")]
+fn wait(door: &Door, limit: Option<Duration>) -> io::Result<Woke> {
+    use lm_win32::console::WaitResult;
+    match door.wait(limit)? {
+        WaitResult::Terminal => Ok(Woke::Terminal),
+        WaitResult::Door => Ok(Woke::Door),
+        WaitResult::Timeout => Ok(Woke::Timeout),
+    }
+}
+
 /// 终端不在了的几种说法：挂断、出错、描述符没开着。
+#[cfg(unix)]
 const GONE: PollFlags = PollFlags::HUP.union(PollFlags::ERR).union(PollFlags::NVAL);
 
 /// 终端（标准输入）是不是挂断了：不等，只看一眼。
@@ -268,6 +319,7 @@ const GONE: PollFlags = PollFlags::HUP.union(PollFlags::ERR).union(PollFlags::NV
 /// 要先看这一眼再交给 crossterm：终端窗口关了以后，读它每次都当场读到 0 个字节，crossterm 读终端的那个循环遇到 0 个字节
 /// 不停、也不报错，这条线程就一直转下去占满一个核，主线程叫它停（[`Reader::pause`]）也等不到回音（2026-11-23 实测：shell
 /// 集成里选择框开着时关掉终端，拿着会话的进程卡在收尾上不退出，读按键的线程 70 秒里用了 40 秒 CPU）。
+#[cfg(unix)]
 fn hung() -> bool {
     let stdin = rustix::stdio::stdin();
     let mut fds = [PollFd::new(&stdin, PollFlags::IN)];
@@ -278,15 +330,26 @@ fn hung() -> bool {
     poll(&mut fds, Some(&now)).is_ok() && fds[0].revents().intersects(GONE)
 }
 
+#[cfg(target_os = "windows")]
+fn hung() -> bool {
+    lm_win32::console::console_hung()
+}
+
 /// 终端挂断了的那个错误。
 fn hung_up() -> io::Error {
     io::Error::new(io::ErrorKind::BrokenPipe, "terminal hung up")
 }
 
 /// 有人敲门：门里的字读干净，看主线程有没有话。要停的：回一声，等到「接着读」（或者主线程不在了）再回。交回还接不接着跑。
-fn obey(mut door: &UnixStream, orders: &mpsc::Receiver<Control>) -> bool {
-    let mut drained = [0u8; 64];
-    while matches!(door.read(&mut drained), Ok(n) if n > 0) {}
+fn obey(door: &Door, orders: &mpsc::Receiver<Control>) -> bool {
+    #[cfg(unix)]
+    {
+        let mut door = door;
+        let mut drained = [0u8; 64];
+        while matches!(door.read(&mut drained), Ok(n) if n > 0) {}
+    }
+    #[cfg(not(unix))]
+    let _ = door;
     while let Ok(order) = orders.try_recv() {
         let Control::Pause(done) = order else {
             continue;

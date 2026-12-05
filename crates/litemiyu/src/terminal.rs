@@ -45,7 +45,10 @@ fn pop_keyboard(out: &mut impl Write) -> io::Result<()> {
 }
 
 /// 全屏期间拿着它；放掉的时候把终端还回原样。
-pub struct Fullscreen;
+pub struct Fullscreen {
+    #[cfg(target_os = "windows")]
+    _utf8: lm_win32::console::ConsoleUtf8Guard,
+}
 
 impl Fullscreen {
     /// 进全屏。崩的时候也先把终端还回去，再照原来的样子报。
@@ -54,6 +57,8 @@ impl Fullscreen {
     ///
     /// 标准输出不是终端，或者终端不让改模式。
     pub fn enter() -> io::Result<Self> {
+        #[cfg(target_os = "windows")]
+        let _utf8 = lm_win32::console::ConsoleUtf8Guard::enter();
         terminal::enable_raw_mode()?;
         execute!(
             io::stdout(),
@@ -63,7 +68,10 @@ impl Fullscreen {
         )?;
         let report = std::panic::take_hook();
         std::panic::set_hook(Box::new(move |info| on_panic(info, report.as_ref())));
-        Ok(Self)
+        Ok(Self {
+            #[cfg(target_os = "windows")]
+            _utf8,
+        })
     }
 }
 
@@ -84,6 +92,7 @@ pub fn on_panic(info: &PanicHookInfo<'_>, report: &(dyn Fn(&PanicHookInfo<'_>) +
 /// # Errors
 ///
 /// 发不了信号、回来以后进不了全屏。
+#[cfg(unix)]
 pub fn suspend() -> io::Result<()> {
     restore();
     rustix::process::kill_process(rustix::process::getpid(), rustix::process::Signal::TSTP)?;
@@ -97,6 +106,16 @@ pub fn suspend() -> io::Result<()> {
         terminal::Clear(terminal::ClearType::All)
     )?;
     push_keyboard(&mut io::stdout())
+}
+
+/// Windows 无终端作业控制挂起（`Ctrl+Z` / `fg`），直接返回。
+///
+/// # Errors
+///
+/// 不会返回错误。
+#[cfg(not(unix))]
+pub fn suspend() -> io::Result<()> {
+    Ok(())
 }
 
 /// 让出终端给编辑器（Miyu 终端 `main.rs` 的 `edit`）：读按键的停下，关掉鼠标、粘贴和原始模式；不离开备用屏（离开会露出

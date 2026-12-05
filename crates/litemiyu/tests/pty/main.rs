@@ -17,6 +17,7 @@ mod ask_open;
 mod ask_same;
 mod ask_stop;
 mod ask_terminal;
+#[cfg(unix)]
 mod attach;
 mod box_shots;
 mod catalog;
@@ -55,9 +56,13 @@ mod redo;
 mod rename;
 mod replies;
 mod report_in_timeline;
+#[cfg(unix)]
 mod rescue;
+#[cfg(unix)]
 mod rescue_ask;
+#[cfg(unix)]
 mod rescue_loop;
+#[cfg(unix)]
 mod rescue_model;
 mod restart;
 mod sessions;
@@ -67,11 +72,13 @@ mod settings_keys;
 mod settings_mouse;
 mod settings_narrow;
 mod settings_preview;
+#[cfg(unix)]
 mod shellhook;
 mod side_select;
 mod sidebar;
 mod status;
 mod support;
+#[cfg(unix)]
 mod suspend;
 mod switching;
 mod timeline;

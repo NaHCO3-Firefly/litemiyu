@@ -10,6 +10,7 @@
 
 use std::io;
 use std::path::{Path, PathBuf};
+#[cfg(not(target_os = "windows"))]
 use std::process::{Command, Stdio};
 
 /// 开不了的原因（给人看的字在 `text/zh.json` 的 `open`）。
@@ -30,16 +31,26 @@ pub enum OpenError {
 /// 协议不认、本机的文件不在了、起不来打开它的程序。
 pub fn open(url: &str) -> Result<(), OpenError> {
     let target = target(url)?;
-    let mut command = opener(&target);
-    let mut child = command
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .map_err(OpenError::Spawn)?;
-    // 另起一个线程等它退出，免得留下僵尸进程；等的结果没人要。
-    std::thread::spawn(move || child.wait().is_ok());
-    Ok(())
+    #[cfg(target_os = "windows")]
+    {
+        if lm_win32::open::shell_open(&target) {
+            return Ok(());
+        }
+        Err(OpenError::Spawn(io::Error::other("ShellExecuteW failed")))
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let mut command = opener(&target);
+        let mut child = command
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .map_err(OpenError::Spawn)?;
+        // 另起一个线程等它退出，免得留下僵尸进程；等的结果没人要。
+        std::thread::spawn(move || child.wait().is_ok());
+        Ok(())
+    }
 }
 
 /// 交给打开程序的是什么：认得的协议照原样；本机的路径（和图片同一套认法，`local.rs`）换成文件的完整路径，
@@ -89,7 +100,7 @@ fn opener(url: &str) -> Command {
 }
 
 /// Linux、BSD：`xdg-open`（xdg-utils）。
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
 fn opener(url: &str) -> Command {
     let mut c = Command::new("xdg-open");
     c.env_remove(crate::rescue::API_KEY).arg(url);
@@ -102,13 +113,17 @@ pub enum Launched {
     /// 系统的默认程序。
     Default,
     /// 浏览器。
+    #[cfg_attr(
+        target_os = "windows",
+        allow(dead_code, reason = "Windows 统一交 ShellExecuteW 打开")
+    )]
     Browser,
     /// 没有能打开它的程序。
     Nothing,
 }
 
 /// 没设 `$BROWSER` 时挨个试的浏览器。
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
 const BROWSERS: [&str; 7] = [
     "firefox",
     "chromium",
@@ -123,11 +138,22 @@ const BROWSERS: [&str; 7] = [
 #[derive(Debug, Clone, Default)]
 pub struct Env {
     /// 找程序的 `PATH`；`None` 照这个进程的。
+    #[cfg_attr(
+        target_os = "windows",
+        allow(dead_code, reason = "Windows 走 ShellExecuteW")
+    )]
     pub path: Option<std::ffi::OsString>,
     /// `$BROWSER`；`None` 是没设。
+    #[cfg_attr(
+        target_os = "windows",
+        allow(dead_code, reason = "Windows 走 ShellExecuteW")
+    )]
     pub browser: Option<String>,
     /// 找桌面文件的几个目录（各自下面的 `applications/`）；`None` 照 `XDG_DATA_HOME`、`XDG_DATA_DIRS`。
-    #[cfg_attr(target_os = "macos", allow(dead_code, reason = "macOS 不找桌面文件"))]
+    #[cfg_attr(
+        any(target_os = "macos", target_os = "windows"),
+        allow(dead_code, reason = "macOS / Windows 不找桌面文件")
+    )]
     pub data_dirs: Option<Vec<PathBuf>>,
 }
 
@@ -142,6 +168,7 @@ impl Env {
     }
 
     /// 一条命令：照这里的 `PATH` 找程序。
+    #[cfg(not(target_os = "windows"))]
     fn command(&self, program: &str) -> Command {
         let mut command = Command::new(program);
         command.env_remove(crate::rescue::API_KEY);
@@ -154,16 +181,29 @@ impl Env {
 
 /// 开 `path`（`media_type` 是问不到文件本身的种类时用的那一种）。
 pub fn launch(path: &Path, media_type: &str, env: &Env) -> Launched {
-    if default_program(path, media_type, env) {
-        return Launched::Default;
+    #[cfg(target_os = "windows")]
+    {
+        let _ = (media_type, env);
+        if lm_win32::open::shell_open(&path.display().to_string()) {
+            Launched::Default
+        } else {
+            Launched::Nothing
+        }
     }
-    if browser(path, env) {
-        return Launched::Browser;
+    #[cfg(not(target_os = "windows"))]
+    {
+        if default_program(path, media_type, env) {
+            return Launched::Default;
+        }
+        if browser(path, env) {
+            return Launched::Browser;
+        }
+        Launched::Nothing
     }
-    Launched::Nothing
 }
 
 /// 起一个程序，不等它（另起一个线程收尸）；起不来是 `false`。
+#[cfg(not(target_os = "windows"))]
 fn spawn(mut command: Command) -> bool {
     let child = command
         .stdin(Stdio::null())
@@ -180,6 +220,7 @@ fn spawn(mut command: Command) -> bool {
 }
 
 /// `$BROWSER` 里写的：冒号隔开的几个，第一个起得来的算；带 `%s` 的把它换成路径。
+#[cfg(not(target_os = "windows"))]
 fn from_env(path: &Path, env: &Env) -> bool {
     let Some(list) = &env.browser else {
         return false;
@@ -210,7 +251,7 @@ fn from_env(path: &Path, env: &Env) -> bool {
 }
 
 /// 交给浏览器：`$BROWSER` 写的，没有的照 [`BROWSERS`] 挨个试。
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
 fn browser(path: &Path, env: &Env) -> bool {
     from_env(path, env)
         || BROWSERS.iter().any(|name| {
@@ -257,7 +298,7 @@ fn browser(path: &Path, env: &Env) -> bool {
 // 程序、往下交浏览器，Markdown 卡片点了就开成浏览器（T-270）。
 
 /// 交给默认程序开了交回 `true`；没有默认程序、起不来的是 `false`。
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
 fn default_program(path: &Path, media_type: &str, env: &Env) -> bool {
     let media_type = file_type(path, env).unwrap_or_else(|| media_type.to_string());
     let Some(id) = default_id(&media_type, env) else {
@@ -282,19 +323,19 @@ fn default_program(path: &Path, media_type: &str, env: &Env) -> bool {
 }
 
 /// `xdg-mime query filetype <路径>` 说的种类；问不到的是 `None`。
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
 fn file_type(path: &Path, env: &Env) -> Option<String> {
     query(env, &["query", "filetype"], path.as_os_str())
 }
 
 /// `xdg-mime query default <种类>` 说的桌面文件名；没有的是 `None`。
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
 fn default_id(media_type: &str, env: &Env) -> Option<String> {
     query(env, &["query", "default"], media_type.as_ref())
 }
 
 /// 问一次 `xdg-mime`：`query` 后面跟的那两下、再跟 `last`，它说的那一行；问不到的是 `None`。
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
 fn query(env: &Env, query: &[&str], last: &std::ffi::OsStr) -> Option<String> {
     let out = env
         .command("xdg-mime")
@@ -310,7 +351,7 @@ fn query(env: &Env, query: &[&str], last: &std::ffi::OsStr) -> Option<String> {
 
 /// 找桌面文件的几个目录：`XDG_DATA_HOME`（没设的 `~/.local/share`）在前，接着 `XDG_DATA_DIRS`（没设的
 /// `/usr/local/share:/usr/share`）。
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
 fn data_dirs(env: &Env) -> Vec<PathBuf> {
     if let Some(dirs) = &env.data_dirs {
         return dirs.clone();
@@ -328,7 +369,7 @@ fn data_dirs(env: &Env) -> Vec<PathBuf> {
 }
 
 /// 桌面文件在哪：头一个有它的目录里的 `applications/<名字>`。
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
 fn find(id: &str, env: &Env) -> Option<PathBuf> {
     data_dirs(env)
         .into_iter()
@@ -386,7 +427,7 @@ mod tests {
 
     /// 本机文件的退路（原 `launch/tests.rs`）：Linux、BSD 上照假的 `xdg-mime`、`gio`、浏览器和桌面文件走几条路（macOS 交 `open`，
     /// 没有假的可换）。
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     mod launch {
         use std::os::unix::fs::PermissionsExt;
         use std::path::{Path, PathBuf};

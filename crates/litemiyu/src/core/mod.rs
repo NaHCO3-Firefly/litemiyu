@@ -143,6 +143,7 @@ pub enum Command {
     Configure(String),
     /// 把正在说话的会话的工作目录换成这个进程现在的目录（内核的 `SetWorkspace`，施工线 shellhook）：shell 集成里人会 `cd`，
     /// 接着说的时候这一句要在 shell 现在的目录里办。和会话现在的一样的不记；没有会话的不办。下一轮开始生效。
+    #[cfg(unix)]
     Workspace,
     /// 撤回上一轮（`/undo`，内核的 `Revert`）：撤成了交回 [`Update::Undone`]，被拒的照原因码报。
     Revert,

@@ -75,6 +75,7 @@ fn rows(config: &Config, offered: &dyn Fn(&Spec) -> bool, width: u16) -> Vec<Lin
     let keys: Vec<(String, String)> = texts
         .keys
         .iter()
+        .filter(|[k, _]| cfg!(unix) || !k.contains("Ctrl+Z"))
         .map(|[k, d]| (k.clone(), d.clone()))
         .collect();
     let head = |t: &str| Line::styled(t.to_string(), theme::dim().add_modifier(Modifier::BOLD));

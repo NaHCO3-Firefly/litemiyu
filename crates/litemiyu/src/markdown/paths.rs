@@ -37,7 +37,7 @@ fn looks_like_path(word: &str) -> bool {
     if word.is_empty() || word.contains("://") {
         return false;
     }
-    if word.contains('/') {
+    if word.contains('/') || (cfg!(windows) && word.contains('\\')) {
         return word.chars().any(char::is_alphanumeric);
     }
     match word.rsplit_once('.') {
@@ -66,18 +66,12 @@ mod tests {
         ] {
             assert!(looks_like_path(yes), "{yes}");
         }
-        // 只带反斜杠的（照抄来的 Windows 路径）不问（LM-8）。
-        for no in [
-            "hello",
-            "1.2",
-            "https://a.invalid/x",
-            "/",
-            "...",
-            r"C:\Users\a\notes.md:3",
-            r"\\?\C:\Temp\b",
-            r"src\main",
-        ] {
+        // 非 Windows 下只带反斜杠的不问；Windows 下反斜杠即路径分隔符。
+        for no in ["hello", "1.2", "https://a.invalid/x", "/", "..."] {
             assert!(!looks_like_path(no), "{no}");
+        }
+        for backslash in [r"C:\Users\a\notes.md:3", r"\\?\C:\Temp\b", r"src\main"] {
+            assert_eq!(looks_like_path(backslash), cfg!(windows), "{backslash}");
         }
     }
 

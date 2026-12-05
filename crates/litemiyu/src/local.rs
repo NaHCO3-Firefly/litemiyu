@@ -20,9 +20,16 @@ pub fn home_short(value: &str) -> String {
 /// 照给定的家目录、工作目录认。
 pub fn path(url: &str, home: Option<&Path>, cwd: &Path) -> PathBuf {
     let url = url.strip_prefix("file://").unwrap_or(url);
-    if let (Some(rest), Some(home)) = (url.strip_prefix("~/"), home) {
+    let rest_from_home = url.strip_prefix("~/").or_else(|| {
+        if cfg!(windows) {
+            url.strip_prefix("~\\")
+        } else {
+            None
+        }
+    });
+    if let (Some(rest), Some(home)) = (rest_from_home, home) {
         // `~//a` 照 shell 是家目录下的 `a`：剩下的斜杠都去掉，不然接上去是绝对路径，家目录丢了（同 Miyu AU-009）。
-        return home.join(rest.trim_start_matches('/'));
+        return home.join(rest.trim_start_matches(['/', '\\']));
     }
     let path = Path::new(url);
     if path.is_absolute() {
@@ -32,8 +39,13 @@ pub fn path(url: &str, home: Option<&Path>, cwd: &Path) -> PathBuf {
     }
 }
 
-/// 照这个进程的家目录（`HOME`）、工作目录认；工作目录读不出来时交回 `None`。
+/// 照这个进程的家目录（Unix 为 `HOME`，Windows 为 `USERPROFILE` / `HOME`）、工作目录认；工作目录读不出来时交回 `None`。
 pub fn resolve(url: &str) -> Option<PathBuf> {
+    #[cfg(windows)]
+    let home = std::env::var_os("USERPROFILE")
+        .or_else(|| std::env::var_os("HOME"))
+        .map(PathBuf::from);
+    #[cfg(not(windows))]
     let home = std::env::var_os("HOME").map(PathBuf::from);
     let cwd = std::env::current_dir().ok()?;
     Some(path(url, home.as_deref(), &cwd))

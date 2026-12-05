@@ -57,9 +57,13 @@ pub(crate) use settings::draw as draw_settings;
 mod status;
 pub(crate) mod status_box;
 mod timeline;
-pub use timeline::{release_on_fold, tail_rows};
+pub use timeline::release_on_fold;
+#[cfg(unix)]
+pub use timeline::tail_rows;
 // shell 集成借的几样（`app/inline.rs`）：抽屉排几行、画抽屉，输入框里的一行字。
+#[cfg(unix)]
 pub(crate) use drawer::{draw as draw_drawer, rows as drawer_rows};
+#[cfg(unix)]
 pub(crate) use input_box::styled_line;
 
 /// shell 集成：开着的面板（`/model`、`/sessions` 这些）画成一块，`width` 宽、连边框最高 `most` 行；样子同全屏贴在输入框
@@ -67,6 +71,7 @@ pub(crate) use input_box::styled_line;
 ///
 /// `keys` 是下边框写不写按键提示：整个印出来就完的（`/help`、`/status`）没有键可按，不写（坑 C6：提示只写 shell 里有的键）。
 /// `dropped` 是提示里不写的那几个键（shell 里办不了的，例如 `/preset` 框里开配置界面的 `e`、`a`）。
+#[cfg(unix)]
 pub(crate) fn panel_block(
     seen: &crate::app::Seen,
     (width, most): (u16, u16),

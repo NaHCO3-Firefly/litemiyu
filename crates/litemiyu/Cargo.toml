@@ -39,17 +39,22 @@ serde_json = { version = "1", features = ["raw_value"] }
 jiff = { version = "0.2", default-features = false, features = ["std", "tz-system", "tz-fat", "tzdb-zoneinfo"] }
 # 复制走 OSC 52 要 base64（同 Miyu 终端，依赖图里本来就有的同一版）。MIT 或 Apache-2.0。
 base64 = "0.22"
+# 照终端的主色生成 MD3 的一套颜色（同 Miyu 终端 `theme/persona.rs`、`miyu-seeds`，同一版、同样只开量化和打分）。MIT 或 Apache-2.0。
+material-colors = { version = "0.5", default-features = false, features = ["std", "quantize"] }
+# 引擎线程是单线程的异步运行时（docs/00-设计.md 第四节第 1 条）；界面和它之间的通道。lm-engine 本来就带进来的同一版。MIT。
+tokio = { version = "1", features = ["rt", "sync", "time", "macros"] }
+
+[target.'cfg(unix)'.dependencies]
 # `Ctrl+Z` 给自己发 `SIGTSTP`、读按键的线程等在 `poll` 上（`event`），等的是 0 号描述符本身（`stdio`，不经标准库的 `io::stdin()`
 # 造读缓冲），shell 集成的前台进程把终端切到只关输入处理的原始模式（`termios`；认终端的设备名要 `fs`，`cli/shellhook/say.rs`），不写 unsafe
 # （lm-engine 本来就带进来的同一版）。MIT 或 Apache-2.0 或 Apache-2.0 WITH LLVM-exception。
 rustix = { version = "1", features = ["process", "event", "stdio", "termios", "fs"] }
-# 照终端的主色生成 MD3 的一套颜色（同 Miyu 终端 `theme/persona.rs`、`miyu-seeds`，同一版、同样只开量化和打分）。MIT 或 Apache-2.0。
-material-colors = { version = "0.5", default-features = false, features = ["std", "quantize"] }
 # 读按键的线程等在终端和一对本机套接字上，窗口变了大小（`SIGWINCH`）往套接字里写一个字叫醒它（`reader.rs`）。crossterm
 # 本来就带进来的同一版。MIT 或 Apache-2.0。
 signal-hook = { version = "0.3", default-features = false }
-# 引擎线程是单线程的异步运行时（docs/00-设计.md 第四节第 1 条）；界面和它之间的通道。lm-engine 本来就带进来的同一版。MIT。
-tokio = { version = "1", features = ["rt", "sync", "time", "macros"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+lm-win32 = { path = "../lm-win32" }
 
 [dev-dependencies]
 # 伪终端里的集成测试：本机的假模型服务器（lm-engine 的 testkit）。

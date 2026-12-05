@@ -277,6 +277,7 @@ impl Engine {
             }
             Command::Choices => self.choices().await,
             Command::Configure(model) => self.configure(model).await,
+            #[cfg(unix)]
             Command::Workspace => {
                 if let Ok(cwd) = here() {
                     self.tell(Kernel::SetWorkspace { cwd, dirs: None }).await;

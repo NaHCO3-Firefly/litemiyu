@@ -888,6 +888,7 @@ dependencies = [
  "lm-engine",
  "lm-heap",
  "lm-kernel",
+ "lm-win32",
  "material-colors",
  "portable-pty",
  "pulldown-cmark",

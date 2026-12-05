@@ -3,7 +3,9 @@
 //! 不是，同 Miyu）、侧边栏的短编号和「最近会话」那几行。
 
 use crate::replies::{calls, says};
-use crate::support::{Options, Session, served_by};
+#[cfg(unix)]
+use crate::support::Options;
+use crate::support::{Session, served_by};
 
 /// 手、默认（`src/pointer.rs`）。
 const HAND: &[u8] = b"\x1b]22;pointer\x1b\\";
@@ -156,6 +158,7 @@ fn only_the_subagent_rows_of_the_status_lines_turn_the_pointer_into_a_hand() {
     session.wait_for("看到回报了。", "子代理报完了");
 }
 
+#[cfg(unix)]
 #[test]
 fn a_file_block_in_the_input_box_turns_the_pointer_into_a_hand_and_is_underlined() {
     // Miyu 终端 `input/mouse.rs` 的悬停、`ui/input_box.rs::styled_line` 的下划线、`app/jobs.rs::pointing` 的

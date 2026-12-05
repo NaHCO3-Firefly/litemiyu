@@ -7,12 +7,15 @@
 //! `Ctrl+Shift+V`），复制的是文件的不算（照文件收，`files.rs`）。macOS 用 `osascript`：复制的是文件（`«class furl»`）的不当图
 //! （Finder 另附一张图标），取 `«class PNGf»`。每个命令最多等一会儿、最多读 16 MiB（`read.rs`）。
 
+#[cfg(not(target_os = "windows"))]
 use super::files::{FILES, Runner, System, offered};
 
 /// 认的几种图（会话只收这几种，`lm_engine::tool::picture`），先后是挑的先后。
+#[cfg(not(target_os = "windows"))]
 const KINDS: [&str; 4] = ["image/png", "image/jpeg", "image/gif", "image/webp"];
 
 /// 剪贴板里有图（不是复制的文件）的交回它的原始字节；没有图、读不到、超过一次读的上限的交回 `None`。
+#[cfg(not(target_os = "windows"))]
 pub fn read_image() -> Option<Vec<u8>> {
     if cfg!(target_os = "macos") {
         return mac_image(&System);
@@ -21,7 +24,13 @@ pub fn read_image() -> Option<Vec<u8>> {
     linux_image(wayland, &System)
 }
 
+#[cfg(target_os = "windows")]
+pub fn read_image() -> Option<Vec<u8>> {
+    lm_win32::clipboard::read_image()
+}
+
 /// Linux 取图：复制的是文件的不算，附了字也照图。
+#[cfg(not(target_os = "windows"))]
 fn linux_image(wayland: bool, run: &dyn Runner) -> Option<Vec<u8>> {
     let (cmd, types, read) = offered(wayland, run)?;
     let mime = pick(&types)?;
@@ -30,6 +39,7 @@ fn linux_image(wayland: bool, run: &dyn Runner) -> Option<Vec<u8>> {
 }
 
 /// 剪贴板说它有的几种（一行一种）里挑一种认得的图：附了字也挑；复制的是文件的不挑（文件照文件收）。
+#[cfg(not(target_os = "windows"))]
 fn pick(types: &str) -> Option<&'static str> {
     let have: Vec<&str> = types.lines().map(str::trim).collect();
     if have.contains(&FILES) {
@@ -39,6 +49,7 @@ fn pick(types: &str) -> Option<&'static str> {
 }
 
 /// macOS 取图。
+#[cfg(not(target_os = "windows"))]
 fn mac_image(run: &dyn Runner) -> Option<Vec<u8>> {
     let info = run.run("osascript", &["-e", "clipboard info"])?;
     if mac_has_files(&String::from_utf8_lossy(&info)) {
@@ -50,11 +61,13 @@ fn mac_image(run: &dyn Runner) -> Option<Vec<u8>> {
 
 /// macOS 的 `clipboard info`（`«class furl», 60, «class icns», 3000…`）里有复制的文件：Finder 复制文件时另附一张图标，
 /// 不当图收。
+#[cfg(not(target_os = "windows"))]
 fn mac_has_files(info: &str) -> bool {
     info.split(',').map(str::trim).any(|t| t == "«class furl»")
 }
 
 /// `osascript` 取出来的是 `«data PNGf89504E47…»`：取出十六进制那一截换成字节；不是图的是 `None`。
+#[cfg(not(target_os = "windows"))]
 fn mac_png(out: &str) -> Option<Vec<u8>> {
     let hex = out.trim().strip_prefix("«data PNGf")?.strip_suffix('»')?;
     (0..hex.len())
@@ -64,6 +77,7 @@ fn mac_png(out: &str) -> Option<Vec<u8>> {
 }
 
 #[cfg(test)]
+#[cfg(not(target_os = "windows"))]
 mod tests {
     use super::super::files::Runner;
     use super::{linux_image, mac_has_files, mac_image, mac_png, pick};

@@ -25,6 +25,7 @@
 
 use std::collections::BTreeMap;
 use std::fs;
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -466,6 +467,7 @@ fn unpack(archive: &Path, work: &Path) -> Result<Unpacked, String> {
     let dir = work.join(name);
     let program = dir.join("litemiyu");
     let meta = fs::metadata(&program).map_err(|e| format!("{}：{e}", program.display()))?;
+    #[cfg(unix)]
     if meta.permissions().mode() & 0o111 == 0 {
         return Err(format!("{file} 里的 litemiyu 不可执行"));
     }
@@ -943,6 +945,7 @@ fn pacman(unpacked: &Unpacked, work: &Path, package: &Path) -> Result<(), String
     let dot_mtree = root_dir.join(".MTREE");
     fs::rename(work.join("mtree.gz"), &dot_mtree)
         .map_err(|e| format!("{}：{e}", dot_mtree.display()))?;
+    #[cfg(unix)]
     fs::set_permissions(&dot_mtree, fs::Permissions::from_mode(0o644))
         .map_err(|e| format!("{}：{e}", dot_mtree.display()))?;
     touch_all(&root_dir, unpacked.epoch)?;
@@ -1256,15 +1259,23 @@ fn fresh(dir: &Path) -> Result<(), String> {
 /// 建目录（连上层），权限 0755（不随 umask）。
 fn make_dir(dir: &Path) -> Result<(), String> {
     fs::create_dir_all(dir).map_err(|e| format!("{}：{e}", dir.display()))?;
+    #[cfg(unix)]
     fs::set_permissions(dir, fs::Permissions::from_mode(0o755))
-        .map_err(|e| format!("{}：{e}", dir.display()))
+        .map_err(|e| format!("{}：{e}", dir.display()))?;
+    Ok(())
 }
 
 /// 写一个文件、设好权限。
-fn write(path: &Path, bytes: &[u8], mode: u32) -> Result<(), String> {
+fn write(
+    path: &Path,
+    bytes: &[u8],
+    #[cfg_attr(not(unix), allow(unused))] mode: u32,
+) -> Result<(), String> {
     fs::write(path, bytes).map_err(|e| format!("{}：{e}", path.display()))?;
+    #[cfg(unix)]
     fs::set_permissions(path, fs::Permissions::from_mode(mode))
-        .map_err(|e| format!("{}：{e}", path.display()))
+        .map_err(|e| format!("{}：{e}", path.display()))?;
+    Ok(())
 }
 
 fn read_bytes(path: &Path) -> Result<Vec<u8>, String> {

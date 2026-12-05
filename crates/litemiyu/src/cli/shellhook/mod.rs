@@ -5,27 +5,45 @@
 //! 只在 `litemiyu shellhook` 这条路上执行：全屏界面启动时不读、不初始化这里的任何东西（项目主人的要求：不用的时候不增加
 //! 占用）。印脚本、判断命令这两样每次 shell 起来、每次回车多行时都要跑，所以不读配置、不读给人看的字，要说话时才读。
 
+#[cfg(unix)]
 mod classify;
+#[cfg(unix)]
 mod inline;
+#[cfg(unix)]
 mod install;
+#[cfg(unix)]
 mod paint;
+#[cfg(unix)]
 mod say;
+#[cfg(unix)]
 mod script;
+#[cfg(unix)]
 mod shells;
+#[cfg(unix)]
 mod terminal;
+#[cfg(unix)]
 mod wire;
+#[cfg(unix)]
 mod worker;
 
+#[cfg(unix)]
 use std::io::Read;
+#[cfg(unix)]
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+#[cfg(unix)]
 use install::{Done, Elsewhere, Found, Retired};
+#[cfg(unix)]
 use shells::{ALL, Other, Shell};
 
+#[cfg(unix)]
 use super::misuse;
+#[cfg(unix)]
 use super::parse::{self, Misuse, Parsed};
-use super::spec::{Cmd, Opt, nearest};
+#[cfg(unix)]
+use super::spec::nearest;
+use super::spec::{Cmd, Opt};
 use super::words::Words;
 
 /// 哪种 shell。
@@ -88,18 +106,25 @@ pub const CMD: Cmd = Cmd {
 };
 
 /// 哪个 shell 在调：它的进程号。
+#[cfg(unix)]
 const SHELL_PID: Opt = Opt::value("shell-pid", None, "v.id", "o.shellhook.pid");
 /// 这个终端的记号。
+#[cfg(unix)]
 const TERMINAL: Opt = Opt::value("terminal", None, "v.id", "o.shellhook.terminal");
 /// 提前敲的字写在哪。
+#[cfg(unix)]
 const LEFTOVER: Opt = Opt::value("leftover", None, "v.file", "o.shellhook.leftover");
 /// 这一句是 `/edit` 改过的。
+#[cfg(unix)]
 const REDO: Opt = Opt::flag("redo", None, "o.shellhook.redo");
 /// 这个 shell 接后台回报的信号。
+#[cfg(unix)]
 const REPORTS: Opt = Opt::flag("reports", None, "o.shellhook.reports");
+#[cfg(unix)]
 const ASKED: Opt = Opt::flag("asked", None, "o.shellhook.asked");
 
 /// 脚本调的那几条：帮助页不列。
+#[cfg(unix)]
 const INTERNAL: &[Cmd] = &[
     Cmd {
         name: "say",
@@ -164,6 +189,7 @@ const INTERNAL: &[Cmd] = &[
 const PATH: &str = "sakana shellhook";
 
 /// 办 `litemiyu shellhook <args>`。
+#[cfg(unix)]
 pub fn main(args: &[String]) -> ExitCode {
     let (hook, args) = hook(args);
     // 开着的 shell 里是升级以前印的脚本（`script.rs`）：旧脚本调的参数这一版不认时说一声重开终端（坑 A2）。
@@ -176,7 +202,33 @@ pub fn main(args: &[String]) -> ExitCode {
     code
 }
 
+/// 非 Unix 平台暂不支持 shellhook：仍支持 `-h` / `--help`，其余子命令给出清晰报错并失败退出。
+#[cfg(not(unix))]
+pub fn main(args: &[String]) -> ExitCode {
+    if matches!(args.first().map(String::as_str), Some("-h" | "--help")) || args.is_empty() {
+        return super::print(&super::help::page(&Words::current(), PATH, &CMD));
+    }
+    if let Some((name, rest)) = args.split_first()
+        && let Some(cmd) = CMD.sub(name)
+        && rest.iter().any(|arg| arg == "-h" || arg == "--help")
+    {
+        return super::print(&super::help::page(
+            &Words::current(),
+            &format!("{PATH} {name}"),
+            cmd,
+        ));
+    }
+    let words = Words::current();
+    let msg = match words.code() {
+        "zh" => "shellhook 暂仅支持 Linux / macOS 的 Unix shell（fish、bash、zsh）",
+        _ => "shellhook is only supported for Unix shells (fish, bash, zsh)",
+    };
+    words.error(msg, None);
+    ExitCode::FAILURE
+}
+
 /// 脚本调的头上带的 `--hook <记号>` 拿出来，剩下的照原样。
+#[cfg(unix)]
 fn hook(args: &[String]) -> (Option<&str>, &[String]) {
     match args {
         [flag, stamp, rest @ ..] if flag == "--hook" => (Some(stamp.as_str()), rest),
@@ -184,6 +236,7 @@ fn hook(args: &[String]) -> (Option<&str>, &[String]) {
     }
 }
 
+#[cfg(unix)]
 fn run(args: &[String], stale: bool) -> ExitCode {
     let Some((name, rest)) = args.split_first() else {
         return super::print(&super::help::page(&Words::current(), PATH, &CMD));
@@ -221,6 +274,7 @@ fn run(args: &[String], stale: bool) -> ExitCode {
 }
 
 /// 照 `cmd` 读参数；这一层的命令都不带词，`--shell` 写的得是认得的。
+#[cfg(unix)]
 fn checked(cmd: &Cmd, args: &[String]) -> Result<Parsed, Misuse> {
     let parsed = parse::read(cmd, args)?;
     if let Some(word) = parsed.words.first() {
@@ -236,15 +290,18 @@ fn checked(cmd: &Cmd, args: &[String]) -> Result<Parsed, Misuse> {
 }
 
 /// `--shell` 写的那一种（[`checked`] 查过认得）。
+#[cfg(unix)]
 fn written(parsed: &Parsed) -> Option<Shell> {
     parsed.value("shell").and_then(Shell::named)
 }
 
+#[cfg(unix)]
 fn env(name: &str) -> Option<String> {
     std::env::var(name).ok()
 }
 
 /// 给了 `--shell` 的照它，没给的照上一层进程认；认不出的说一声，连同能写哪几种。
+#[cfg(unix)]
 fn chosen(parsed: &Parsed, words: &Words) -> Result<Shell, ExitCode> {
     written(parsed).or_else(shells::detect).ok_or_else(|| {
         let names: Vec<&str> = ALL.iter().map(|shell| shell.name()).collect();
@@ -258,6 +315,7 @@ fn chosen(parsed: &Parsed, words: &Words) -> Result<Shell, ExitCode> {
 }
 
 /// 启动文件在哪；没有 `HOME` 的说一声。
+#[cfg(unix)]
 fn target(shell: Shell, words: &Words) -> Result<PathBuf, ExitCode> {
     shell.target(&env).ok_or_else(|| {
         words.error(words.get("shellhook.no_home"), None);
@@ -266,6 +324,7 @@ fn target(shell: Shell, words: &Words) -> Result<PathBuf, ExitCode> {
 }
 
 /// 读不了、写不进：说一声，退出码 1。
+#[cfg(unix)]
 fn failed(words: &Words, key: &str, path: &Path, error: &std::io::Error) -> ExitCode {
     let file = path.display().to_string();
     let reason = words.why(&error.to_string());
@@ -277,6 +336,7 @@ fn failed(words: &Words, key: &str, path: &Path, error: &std::io::Error) -> Exit
 }
 
 /// 别家的集成写成一句：哪个文件（第几行）是什么。
+#[cfg(unix)]
 fn other_line(words: &Words, other: &Elsewhere) -> String {
     let path = other.path.display().to_string();
     let place = match other.line {
@@ -295,6 +355,7 @@ fn other_line(words: &Words, other: &Elsewhere) -> String {
 }
 
 /// `shellhook install`。
+#[cfg(unix)]
 fn install(parsed: &Parsed, words: &Words) -> ExitCode {
     let (shell, path) =
         match chosen(parsed, words).and_then(|shell| Ok((shell, target(shell, words)?))) {
@@ -379,6 +440,7 @@ fn install(parsed: &Parsed, words: &Words) -> ExitCode {
 }
 
 /// `shellhook uninstall`。
+#[cfg(unix)]
 fn uninstall(parsed: &Parsed, words: &Words) -> ExitCode {
     let (shell, path) =
         match chosen(parsed, words).and_then(|shell| Ok((shell, target(shell, words)?))) {
@@ -396,6 +458,7 @@ fn uninstall(parsed: &Parsed, words: &Words) -> ExitCode {
 }
 
 /// `shellhook status`：三种 shell 各一行；别家的集成也在的说明。
+#[cfg(unix)]
 fn status(words: &Words) -> ExitCode {
     match listed(words) {
         true => ExitCode::SUCCESS,
@@ -404,6 +467,7 @@ fn status(words: &Words) -> ExitCode {
 }
 
 /// 三种 shell 各印一行（`status`、`doctor` 都用）；没有 `HOME`、启动文件读不了的说一声，交回 `false`。
+#[cfg(unix)]
 fn listed(words: &Words) -> bool {
     for shell in ALL {
         let Some(path) = shell.target(&env) else {
@@ -446,6 +510,7 @@ fn listed(words: &Words) -> bool {
 ///
 /// 查的：三种 shell 装没装（同 `status`）、当前这种 shell 装没装、有没有能用的模型、留下来的进程放不放得下套接字（放不下的
 /// 没有后台回报）、有没有记下终端的颜色（没有的照 16 色画）。
+#[cfg(unix)]
 fn doctor(parsed: &Parsed, words: &Words) -> ExitCode {
     use lm_engine::store::paths::{Env, Paths};
     if !listed(words) {
@@ -494,6 +559,7 @@ fn doctor(parsed: &Parsed, words: &Words) -> ExitCode {
 }
 
 /// `shellhook script --shell <名字> --program <路径>`：印这种 shell 的脚本。两个都得写。
+#[cfg(unix)]
 fn print_script(parsed: &Parsed, path: &str) -> ExitCode {
     match (written(parsed), parsed.value("program")) {
         (Some(shell), Some(program)) => super::print(&script::render(shell, Path::new(program))),
@@ -502,6 +568,7 @@ fn print_script(parsed: &Parsed, path: &str) -> ExitCode {
 }
 
 /// `shellhook classify`：标准输入是多行的一段，是命令退出码 0，是一句话 1；读不了的 2（脚本照命令办）。
+#[cfg(unix)]
 fn classify_stdin(parsed: &Parsed) -> ExitCode {
     let mut text = String::new();
     if std::io::stdin().read_to_string(&mut text).is_err() {
@@ -514,4 +581,5 @@ fn classify_stdin(parsed: &Parsed) -> ExitCode {
 }
 
 #[cfg(test)]
+#[cfg(unix)]
 mod tests;

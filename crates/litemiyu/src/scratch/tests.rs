@@ -17,6 +17,7 @@ fn each_draft_gets_its_own_new_file() {
     drop(std::fs::remove_dir_all(&dir));
 }
 
+#[cfg(unix)]
 #[test]
 fn only_the_owner_can_read_the_draft() {
     // review A9（2026-10-11）：原来放共享的临时目录、0644，同机别的用户读得到草稿和提示词。

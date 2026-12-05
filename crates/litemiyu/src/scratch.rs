@@ -5,6 +5,7 @@
 
 use std::fs::OpenOptions;
 use std::io::{self, Write};
+#[cfg(unix)]
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 
@@ -31,7 +32,9 @@ pub fn write_in(dir: &Path, stem: &str, text: &str) -> io::Result<PathBuf> {
         std::process::id()
     ));
     let mut options = OpenOptions::new();
-    options.write(true).create_new(true).mode(0o600);
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    options.mode(0o600);
     let mut file = options.open(&path)?;
     file.write_all(text.as_bytes())?;
     Ok(path)
@@ -39,9 +42,10 @@ pub fn write_in(dir: &Path, stem: &str, text: &str) -> io::Result<PathBuf> {
 
 /// 建好目录，收紧成 0700；只在自己建的目录上收紧，系统的临时目录（退回的那一种）不动。
 fn prepare(dir: &Path) -> io::Result<()> {
-    use std::os::unix::fs::PermissionsExt;
     std::fs::create_dir_all(dir)?;
+    #[cfg(unix)]
     if dir != std::env::temp_dir() {
+        use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700))?;
     }
     Ok(())

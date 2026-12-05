@@ -262,6 +262,10 @@ pub(super) enum Lacking {
 /// [`checked`] 没过：已经说过了的（照它的退出码走），或者缺模型、还没说（怎么说由调的一方定）。
 enum Unready {
     Early(Early),
+    #[cfg_attr(
+        not(unix),
+        allow(dead_code, reason = "非 Unix 没有 shellhook，不区分 Providers/Chat")
+    )]
     Lacking(Lacking),
 }
 
@@ -339,6 +343,9 @@ fn checked(words: &Words, model: Option<&str>, import: bool) -> Result<Option<St
 pub use follow::Turn;
 
 // shell 集成的 `say` 借用的几样（`cli/shellhook/`）：读那句话、看有没有能用的模型。
+#[cfg(not(unix))]
+use input::NoMessage;
+#[cfg(unix)]
 pub(super) use input::{NoMessage, message};
 // `litemiyu acp` 借用的记账的那一套（`cli/acp/`）。
 pub(super) use follow::{Failure, Follow, Out, Sink};
@@ -372,6 +379,7 @@ pub(super) fn model_or_why(words: &Words) -> Result<(), String> {
 }
 
 /// 有没有能用的模型（同 `ask` 说话以前看的，只看、不自动导入：`shellhook doctor` 用）：没有的话已经说过了，交回退出码。
+#[cfg(unix)]
 pub(super) fn model_ready(words: &Words) -> Result<(), u8> {
     match checked(words, None, false) {
         Ok(_) => Ok(()),
@@ -383,6 +391,7 @@ pub(super) fn model_ready(words: &Words) -> Result<(), u8> {
 /// shell 集成说话以前看的：没有主对话的模型时先试自动导入（同 [`ready`]）。一家供应商都没有的不在这里说（交回
 /// [`Lacking::Providers`]，`shellhook worker` 另有问法）；有供应商、没选模型的说了，建议写 `hint`；别的也说过了。
 /// 交回的另一样是退出码。
+#[cfg(unix)]
 pub(super) fn model_for_shell(words: &Words, hint: &str) -> Result<(), (u8, Option<Lacking>)> {
     match checked(words, None, true) {
         Ok(_) => Ok(()),
@@ -395,6 +404,7 @@ pub(super) fn model_for_shell(words: &Words, hint: &str) -> Result<(), (u8, Opti
 }
 
 /// 说过了的那个了结的退出码。
+#[cfg(unix)]
 fn exit_of(early: &Early) -> u8 {
     match early {
         Early::Ended(ending) => ending.exit,
