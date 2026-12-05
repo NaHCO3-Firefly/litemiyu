@@ -17,13 +17,6 @@ serde_json = "1.0"
 memchr = "2.8"
 # 配置文件的版本是整份字节的 SHA-256（store::config_file；lm-kernel 本来就带进来的同一版）。MIT 或 Apache-2.0。
 sha2 = { version = "0.11", default-features = false }
-# 打开时不跟随最后一层的链接、不阻塞：O_NOFOLLOW、O_NONBLOCK、ELOOP 的值从这里取，不自己写；只取常量，不调它的函数。
-# MIT 或 Apache-2.0。
-libc = "0.2"
-# 路上一层链接都不跟地打开、相对打开了的目录建临时文件和改名：openat2、openat、renameat 的安全封装，不用自己写 unsafe；
-# `shell` 整组杀命令的 `kill(-pgid)`（process）。
-# Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT。
-rustix = { version = "1", features = ["fs", "process"] }
 # 本地时间（`zone`、改配置的记录）。默认功能里只不要 `perf-inline`（多内联、只为快，瘦身 一）。MIT 或 Unlicense。
 jiff = { version = "0.2", default-features = false, features = ["std", "tz-system", "tz-fat", "tzdb-zoneinfo"] }
 # 发请求（http，从 miyu-http 搬来）：异步里流式读取、超时、打断最顺；TLS 用 rustls，证书认系统的和 webpki 自带的两份，
@@ -63,6 +56,18 @@ serde = { version = "1.0", features = ["derive"] }
 # MCP 的网址服务把不是可见 ASCII 的请求头值编成 base64、服务回的图解开（mcp，L5 六）。lm-kernel 本来就带进来的同一版、同样的功能。
 # MIT 或 Apache-2.0。
 base64 = { version = "0.22", default-features = false, features = ["alloc"] }
+
+[target.'cfg(unix)'.dependencies]
+# 打开时不跟随最后一层的链接、不阻塞：O_NOFOLLOW、O_NONBLOCK、ELOOP 的值从这里取，不自己写；只取常量，不调它的函数。
+# MIT 或 Apache-2.0。
+libc = "0.2"
+# 路上一层链接都不跟地打开、相对打开了的目录建临时文件和改名：openat2、openat、renameat 的安全封装，不用自己写 unsafe；
+# `shell` 整组杀命令的 `kill(-pgid)`（process）。
+# Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT。
+rustix = { version = "1", features = ["fs", "process"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+lm-win32 = { path = "../lm-win32" }
 
 # 测试用的 MCP 服务（L5 六，Miyu 的 `miyu-test-mcp`）：会话的测试把它写进配置，让会话真起一个进程说 MCP。只在 `testkit` 开着时编，
 # 不随发行带出去。

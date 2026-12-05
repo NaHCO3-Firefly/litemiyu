@@ -41,6 +41,12 @@ pub struct Env {
     pub xdg_state_home: Option<OsString>,
     /// `XDG_RUNTIME_DIR`：门铃放在这里（LM-4，[`Bell`]）。
     pub xdg_runtime_dir: Option<OsString>,
+    /// `USERPROFILE`：Windows 上的家目录。
+    pub userprofile: Option<OsString>,
+    /// `APPDATA`：Windows 上的漫游配置目录。
+    pub appdata: Option<OsString>,
+    /// `LOCALAPPDATA`：Windows 上的本地数据/缓存/状态目录。
+    pub localappdata: Option<OsString>,
 }
 
 impl Env {
@@ -55,6 +61,9 @@ impl Env {
             xdg_cache_home: var("XDG_CACHE_HOME"),
             xdg_state_home: var("XDG_STATE_HOME"),
             xdg_runtime_dir: var("XDG_RUNTIME_DIR"),
+            userprofile: var("USERPROFILE"),
+            appdata: var("APPDATA"),
+            localappdata: var("LOCALAPPDATA"),
         }
     }
 }
@@ -126,6 +135,18 @@ impl Paths {
     ///
     /// 没设 `LITEMIYU_HOME`，也没有家目录。
     pub fn locate(env: &Env) -> Result<Paths, NoHome> {
+        #[cfg(windows)]
+        {
+            Self::locate_windows(env, std::env::temp_dir())
+        }
+        #[cfg(not(windows))]
+        {
+            Self::locate_posix(env)
+        }
+    }
+
+    #[cfg(not(windows))]
+    fn locate_posix(env: &Env) -> Result<Paths, NoHome> {
         let runtime = env
             .xdg_runtime_dir
             .as_ref()
@@ -150,6 +171,62 @@ impl Paths {
             cache: pick(&env.xdg_cache_home, ".cache"),
             state: pick(&env.xdg_state_home, ".local/state"),
             bell: Bell::new(runtime, PathBuf::from("/tmp")),
+        })
+    }
+
+    #[cfg(any(windows, test))]
+    fn locate_windows(env: &Env, temp_dir: PathBuf) -> Result<Paths, NoHome> {
+        let runtime = env
+            .xdg_runtime_dir
+            .as_ref()
+            .map(PathBuf::from)
+            .filter(|dir| dir.is_absolute());
+        if let Some(home) = &env.litemiyu_home {
+            let mut paths = Paths::under(Path::new(home));
+            paths.bell.runtime = runtime;
+            return Ok(paths);
+        }
+        let home = env
+            .userprofile
+            .as_ref()
+            .or(env.home.as_ref())
+            .map(PathBuf::from);
+        let abs = |value: &Option<OsString>| {
+            value
+                .as_ref()
+                .map(PathBuf::from)
+                .filter(|dir| !dir.as_os_str().is_empty())
+                .filter(|dir| {
+                    dir.is_absolute() || {
+                        let s = dir.to_string_lossy();
+                        let bytes = s.as_bytes();
+                        (bytes.len() >= 3
+                            && bytes[1] == b':'
+                            && (bytes[2] == b'\\' || bytes[2] == b'/'))
+                            || s.starts_with("\\\\")
+                    }
+                })
+        };
+        let roaming_base =
+            abs(&env.appdata).or_else(|| home.as_ref().map(|h| h.join("AppData").join("Roaming")));
+        let local_base = abs(&env.localappdata)
+            .or_else(|| home.as_ref().map(|h| h.join("AppData").join("Local")));
+        let config = match abs(&env.xdg_config_home) {
+            Some(dir) => dir.join(NAME),
+            None => roaming_base.ok_or(NoHome)?.join(NAME),
+        };
+        let pick_local = |xdg: &Option<OsString>, sub: &str| -> Result<PathBuf, NoHome> {
+            if let Some(dir) = abs(xdg) {
+                return Ok(dir.join(NAME));
+            }
+            Ok(local_base.as_ref().ok_or(NoHome)?.join(NAME).join(sub))
+        };
+        Ok(Paths {
+            config,
+            data: pick_local(&env.xdg_data_home, "data")?,
+            cache: pick_local(&env.xdg_cache_home, "cache")?,
+            state: pick_local(&env.xdg_state_home, "state")?,
+            bell: Bell::new(runtime, temp_dir),
         })
     }
 

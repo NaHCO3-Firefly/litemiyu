@@ -14,7 +14,7 @@ const INSIDE: [&str; 7] = [
 ];
 
 /// Linux、BSD：shell 启动文件、git 的全局配置、systemd 的用户服务、桌面的自启动。
-#[cfg(not(target_os = "macos"))]
+#[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
 pub const SHIPPED_READONLY: &[&str] = &[
     INSIDE[0],
     INSIDE[1],
@@ -61,4 +61,24 @@ pub const SHIPPED_READONLY: &[&str] = &[
     "~/.gitconfig",
     "~/.config/git/config",
     "~/Library/LaunchAgents",
+];
+
+/// Windows：git 全局配置、常见 shell/PowerShell 启动配置与用户自启动目录。
+#[cfg(target_os = "windows")]
+pub const SHIPPED_READONLY: &[&str] = &[
+    INSIDE[0],
+    INSIDE[1],
+    INSIDE[2],
+    INSIDE[3],
+    INSIDE[4],
+    INSIDE[5],
+    INSIDE[6],
+    "~/.bashrc",
+    "~/.bash_profile",
+    "~/.profile",
+    "~/.gitconfig",
+    "~/.config/git/config",
+    "~/Documents/PowerShell",
+    "~/Documents/WindowsPowerShell",
+    "~/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Startup",
 ];

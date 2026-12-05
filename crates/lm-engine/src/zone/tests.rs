@@ -4,6 +4,7 @@ use jiff::Timestamp;
 use jiff::tz::TimeZone;
 
 /// 运行日志的时刻、和 UTC 差多少、回收站的删除时间三种写法，一年里每隔一阵取一个时刻比：夏令时前后也一样。
+#[cfg(not(target_os = "windows"))]
 #[test]
 fn the_local_zone_writes_the_same_as_the_system_one() {
     let system = TimeZone::system();

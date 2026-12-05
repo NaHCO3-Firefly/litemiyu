@@ -177,6 +177,7 @@ async fn what_cannot_be_read_says_so() {
     let (error, text) = site.call("read", serde_json::json!({"offset": 1})).await;
     assert!(error);
     assert!(text.starts_with("Bad arguments: "), "{text}");
+    #[cfg(unix)]
     {
         let fifo = site.0.join("work/pipe");
         assert!(

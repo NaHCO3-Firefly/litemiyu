@@ -38,6 +38,7 @@ fn a_changed_file_is_not_overwritten() {
     assert_eq!(fs::read(&path).unwrap(), b"a = \"1\"\n");
 }
 
+#[cfg(unix)]
 #[test]
 fn new_and_replaced_files_are_private_even_the_temporary_one() {
     use std::os::unix::fs::PermissionsExt;
@@ -60,6 +61,7 @@ fn new_and_replaced_files_are_private_even_the_temporary_one() {
     assert_eq!(mode(&path), 0o600, "替换的收回 0600");
 }
 
+#[cfg(unix)]
 #[test]
 fn group_or_others_reading_is_open() {
     use std::os::unix::fs::PermissionsExt;
@@ -79,6 +81,7 @@ fn group_or_others_reading_is_open() {
     }
 }
 
+#[cfg(unix)]
 #[test]
 fn a_link_is_followed_and_left_alone() {
     use std::os::unix::fs::PermissionsExt;

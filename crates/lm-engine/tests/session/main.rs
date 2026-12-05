@@ -7,6 +7,7 @@ mod support;
 mod actor;
 mod attach;
 mod backlog;
+#[cfg(unix)]
 mod bell;
 mod busy;
 mod catalog_recall;

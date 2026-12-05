@@ -69,6 +69,7 @@ fn resolve_errors_come_through_unchanged() {
 }
 
 /// 判完以后上级被换成了链接：换出来的落在别处，拒。
+#[cfg(unix)]
 #[test]
 fn a_link_swapped_in_after_the_check_is_refused() {
     let place = Place::new("swapped");

@@ -1,7 +1,5 @@
 //! 配置服务：读最终值和来源、改几项只动那几行、存密钥（0600、名字错开）、记日志。
 
-use std::os::unix::fs::PermissionsExt;
-
 use lm_kernel::config::Value;
 use lm_kernel::config::secret::{Reference, Secret};
 
@@ -185,8 +183,14 @@ fn secrets_are_private_and_named_apart() {
         "fake-2"
     );
     let path = settings.paths().secrets_file();
-    let mode = std::fs::metadata(&path).expect("在").permissions().mode() & 0o777;
-    assert_eq!(mode, 0o600);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = std::fs::metadata(&path).expect("在").permissions().mode() & 0o777;
+        assert_eq!(mode, 0o600);
+    }
+    #[cfg(not(unix))]
+    assert!(path.exists());
     let read = settings.read().expect("读得了");
     assert_eq!(
         read.secrets.into_iter().collect::<Vec<_>>(),

@@ -8,8 +8,18 @@ use super::*;
 
 #[test]
 fn a_command_that_will_not_die_is_left_behind() {
-    let mut command = Command::new("sleep");
-    command.arg("30");
+    #[cfg(unix)]
+    let command = {
+        let mut c = Command::new("sleep");
+        c.arg("30");
+        c
+    };
+    #[cfg(windows)]
+    let command = {
+        let mut c = Command::new("cmd");
+        c.args(["/d", "/c", "ping -n 30 127.0.0.1 >nul"]);
+        c
+    };
     let started = start(command, |_| {}).expect("起得来");
     let begin = Instant::now();
     // 杀的办法换成什么都不做：它还在跑，等够了就不等了。
@@ -17,7 +27,7 @@ fn a_command_that_will_not_die_is_left_behind() {
         .wait_or_kill(
             (Duration::from_millis(50), Wakes::new()),
             Duration::from_millis(200),
-            |_| {},
+            |_: &Group| {},
         )
         .expect("等得了");
     assert!(

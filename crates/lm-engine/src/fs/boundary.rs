@@ -54,6 +54,7 @@ pub struct Places {
 }
 
 /// 系统目录的第一版清单（11 第四节）。
+#[cfg(not(windows))]
 const SYSTEM: &[&str] = &[
     "/usr", "/bin", "/sbin", "/lib", "/lib32", "/lib64", "/etc", "/opt",
 ];
@@ -95,7 +96,29 @@ impl Places {
 
 /// 这台机器的系统目录：只能读的那一片（11 第四节）；外部身份的会话的沙盒只准读它们和自己的工作区（施工 5-12 下）。
 pub fn system_dirs() -> Vec<PathBuf> {
-    SYSTEM.iter().map(PathBuf::from).collect()
+    #[cfg(not(windows))]
+    {
+        SYSTEM.iter().map(PathBuf::from).collect()
+    }
+    #[cfg(windows)]
+    {
+        let mut dirs = Vec::new();
+        for name in [
+            "SystemRoot",
+            "WINDIR",
+            "ProgramFiles",
+            "ProgramFiles(x86)",
+            "ProgramData",
+        ] {
+            if let Some(val) = std::env::var_os(name).filter(|val| !val.is_empty()) {
+                let path = PathBuf::from(val);
+                if !dirs.contains(&path) {
+                    dirs.push(path);
+                }
+            }
+        }
+        dirs
+    }
 }
 
 /// 边界表：每一片都换成了真实的位置；不存在的那一片不算。
@@ -315,19 +338,33 @@ pub fn within(path: &Path, root: &Path) -> bool {
     if !CASE_INSENSITIVE {
         return path.starts_with(root);
     }
-    let path: Vec<String> = path
+    let strip_verbatim = |p: &Path| -> PathBuf {
+        #[cfg(windows)]
+        if let Some(s) = p.to_str() {
+            if let Some(rest) = s.strip_prefix(r"\\?\UNC\") {
+                return PathBuf::from(format!(r"\\{rest}"));
+            }
+            if let Some(rest) = s.strip_prefix(r"\\?\") {
+                return PathBuf::from(rest);
+            }
+        }
+        p.to_path_buf()
+    };
+    let path_norm = strip_verbatim(path);
+    let root_norm = strip_verbatim(root);
+    let path: Vec<String> = path_norm
         .components()
         .map(|c| fold(&c.as_os_str().to_string_lossy()))
         .collect();
-    let root: Vec<String> = root
+    let root: Vec<String> = root_norm
         .components()
         .map(|c| fold(&c.as_os_str().to_string_lossy()))
         .collect();
     path.starts_with(&root)
 }
 
-/// 这个平台的文件系统通常不分大小写：macOS（APFS 默认）。
-const CASE_INSENSITIVE: bool = cfg!(target_os = "macos");
+/// 这个平台的文件系统通常不分大小写：macOS（APFS 默认）、Windows（NTFS 默认）。
+const CASE_INSENSITIVE: bool = cfg!(any(target_os = "macos", target_os = "windows"));
 
 /// 比较用的写法：大小写不分的平台上换成小写，别的照原样。
 fn fold(name: &str) -> String {

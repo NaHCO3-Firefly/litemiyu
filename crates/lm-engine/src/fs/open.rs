@@ -94,6 +94,7 @@ fn kind(metadata: &std::fs::Metadata) -> Kind {
     sys::special(&file_type)
 }
 
+#[cfg(unix)]
 mod sys {
     use std::fs::{File, FileType};
     use std::io;
@@ -123,5 +124,26 @@ mod sys {
         } else {
             Kind::Other
         }
+    }
+}
+
+#[cfg(not(unix))]
+mod sys {
+    use std::fs::{File, FileType};
+    use std::io;
+    use std::path::Path;
+
+    use super::Kind;
+
+    pub(super) fn open(real: &Path) -> io::Result<File> {
+        crate::fs::nofollow::open_read(real)
+    }
+
+    pub(super) fn is_link_error(error: &io::Error) -> bool {
+        crate::fs::nofollow::is_link_error(error)
+    }
+
+    pub(super) fn special(_file_type: &FileType) -> Kind {
+        Kind::Other
     }
 }

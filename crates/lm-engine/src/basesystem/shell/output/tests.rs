@@ -134,7 +134,7 @@ fn exactly_the_limit_is_whole() {
 
 #[test]
 fn a_character_split_across_reads_waits_for_its_end() {
-    let mut decoder = Decoder::default();
+    let mut decoder = Decoder::utf8();
     // 「中」是 e4 b8 ad，「😀」是 f0 9f 98 80。
     assert_eq!(decoder.push(b"a\xe4"), "a");
     assert_eq!(decoder.push(b"\xb8"), "");
@@ -203,4 +203,73 @@ fn line_ends_are_made_unix_across_pieces() {
     assert_eq!(got, whole.replace("\r\n", "\n"), "和一整段换出来的一样");
     assert_eq!(got, "a\nb\rc\r\nd\r");
     assert_eq!(crlf.finish(), "", "交回过了就没有了");
+}
+
+/// 简体中文 Windows (CP936 / GBK) 测试样本：
+/// 测=B2 E2, 试=CA D4, 中=D6 D0, 文=CE C4, 模=C4 A3(形似 2 字节 UTF-8), 啊=B0 A1(首字节形似 UTF-8 续字节),
+/// 堃=88 43(第二字节为 ASCII `'C'`!), 错=B4 ED, 误=CE F3
+const CP936_SAMPLE: &[(&[u8], char)] = &[
+    (b"\xB2\xE2", '测'),
+    (b"\xCA\xD4", '试'),
+    (b"\xD6\xD0", '中'),
+    (b"\xCE\xC4", '文'),
+    (b"\xC4\xA3", '模'),
+    (b"\xB0\xA1", '啊'),
+    (b"\x88C", '堃'),
+    (b"\xB4\xED", '错'),
+    (b"\xCE\xF3", '误'),
+];
+
+#[test]
+fn cp936_gbk_and_mixed_utf8_and_utf16le_decode_cleanly() {
+    // 1. 纯 GBK（含低尾字节 0x43 '堃' 和与 2 字节 UTF-8 重合的 C4 A3 '模'）
+    let mut dec = Decoder::with_table(CP936_SAMPLE);
+    assert_eq!(
+        dec.push(b"dir: \xB2\xE2\xCA\xD4 \xC4\xA3 \x88C\r\n"),
+        "dir: 测试 模 堃\r\n"
+    );
+    assert_eq!(dec.finish(), "");
+
+    // 2. 纯 UTF-8 `"中文"`（字节上也是合法 GBK `"涓枃"`）必须优先按 UTF-8 解出 `"中文"`
+    let mut dec = Decoder::with_table(CP936_SAMPLE);
+    assert_eq!(dec.push("中文\n".as_bytes()), "中文\n");
+
+    // 3. 分包切断在 GBK 双字节中间：包括 `B0 | A1`（B0 像 UTF-8 续字节）、`88 | 43`（第二字节为 ASCII）及 UTF-8 `E4 B8 | AD`
+    let mut dec = Decoder::with_table(CP936_SAMPLE);
+    assert_eq!(dec.push(b"\xB2\xE2\xB0"), "测");
+    assert_eq!(dec.push(b"\xA1\x88"), "啊");
+    assert_eq!(dec.push(b"C"), "堃");
+    assert_eq!(dec.push(b"\r\n\xE4\xB8"), "\r\n");
+    assert_eq!(dec.push(b"\xAD"), "中");
+    assert_eq!(dec.finish(), "");
+
+    // 4. 同一行混用 UTF-8（如路径 `"张三"` `E5 BC A0 E4 B8 89`）与 CP936 原生报错（如 `B4 ED CE F3`）
+    let mut dec = Decoder::with_table(CP936_SAMPLE);
+    let mixed = [
+        b"C:\\Users\\".as_slice(),
+        "中文".as_bytes(),
+        b": \xB4\xED\xCE\xF3\n".as_slice(),
+    ]
+    .concat();
+    assert_eq!(dec.push(&mixed), "C:\\Users\\中文: 错误\n");
+    assert_eq!(dec.finish(), "");
+
+    // 5. UTF-16LE BOM 流（如部分原生 Windows 命令输出）
+    let mut dec = Decoder::with_table(CP936_SAMPLE);
+    assert_eq!(dec.push(&[0xFF]), "");
+    assert_eq!(dec.push(&[0xFE, 0x2D, 0x4E, 0x0A]), "中");
+    assert_eq!(dec.push(&[0x00]), "\n");
+    assert_eq!(dec.finish(), "");
+}
+
+#[test]
+fn capture_counts_and_truncates_cp936_gbk_cleanly() {
+    let mut capture = Capture::with_table(CP936_SAMPLE);
+    capture.push(b"ok: \xB2\xE2\xCA\xD4 \x88C\r\n");
+    capture.push("混合: UTF8中文".as_bytes());
+    assert_eq!(capture.lines(), 2);
+    assert_eq!(
+        capture.shown(),
+        Shown::Whole("ok: 测试 堃\n混合: UTF8中文".to_string())
+    );
 }

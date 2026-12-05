@@ -236,6 +236,7 @@ fn read_range_of_an_unknown_blob_is_missing() {
 
 /// 读一段不跟 blob 目录里的链接（施工 SEC-3，外部审计 L-3）：blob 换成了指到别处的链接，读一段照没有它办，不交出那里的内容
 /// （整份取的 [`Blobs::get`] 核对哈希，本来就交不出）；数据根的路上经过一层链接的照旧读得到。
+#[cfg(unix)]
 #[test]
 fn read_range_does_not_follow_a_link_planted_in_the_blob_store() {
     let scratch = Scratch::new();

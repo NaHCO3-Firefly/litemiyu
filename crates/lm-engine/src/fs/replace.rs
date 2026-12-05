@@ -49,6 +49,7 @@ fn temp_name(name: &std::ffi::OsStr) -> String {
 }
 
 /// Unix 上相对打开了的上级目录做（施工 5-10 下）。
+#[cfg(unix)]
 mod at {
     use std::ffi::OsStr;
     use std::fs::{File, Permissions};
@@ -123,6 +124,74 @@ mod at {
             }
         }
         Err(last)
+    }
+}
+
+#[cfg(not(unix))]
+mod at {
+    use std::ffi::OsStr;
+    use std::fs::{self, File, OpenOptions};
+    use std::io::{self, Write};
+    use std::path::{Path, PathBuf};
+
+    use super::{TRIES, temp_name};
+
+    pub(super) fn replace(dir: &Path, name: &OsStr, bytes: &[u8]) -> io::Result<()> {
+        let target = dir.join(name);
+        let readonly = match fs::metadata(&target) {
+            Ok(meta) => meta.permissions().readonly(),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => false,
+            Err(error) => return Err(error),
+        };
+        if readonly {
+            return Err(io::Error::from(io::ErrorKind::PermissionDenied));
+        }
+        let (temp, mut file) = temp_in(dir, name)?;
+        let written = file.write_all(bytes).and_then(|()| file.sync_all());
+        drop(file);
+        let placed = written.and_then(|()| rename_replace(&temp, &target));
+        if let Err(error) = placed {
+            #[expect(
+                clippy::let_underscore_must_use,
+                reason = "删不掉临时文件也照样交回原来的错"
+            )]
+            let _ = fs::remove_file(&temp);
+            return Err(error);
+        }
+        Ok(())
+    }
+
+    fn temp_in(dir: &Path, name: &OsStr) -> io::Result<(PathBuf, File)> {
+        let mut last = io::Error::from(io::ErrorKind::AlreadyExists);
+        for _ in 0..TRIES {
+            let path = dir.join(temp_name(name));
+            match OpenOptions::new().write(true).create_new(true).open(&path) {
+                Ok(file) => return Ok((path, file)),
+                Err(error) if error.kind() == io::ErrorKind::AlreadyExists => last = error,
+                Err(error) => return Err(error),
+            }
+        }
+        Err(last)
+    }
+
+    fn rename_replace(temp: &Path, target: &Path) -> io::Result<()> {
+        let mut delay = std::time::Duration::from_millis(10);
+        for attempt in 0..8 {
+            match fs::rename(temp, target) {
+                Ok(()) => return Ok(()),
+                Err(error)
+                    if error.kind() == io::ErrorKind::PermissionDenied
+                        && attempt < 7
+                        && !fs::metadata(target)
+                            .is_ok_and(|meta| meta.permissions().readonly()) =>
+                {
+                    std::thread::sleep(delay);
+                    delay = (delay * 2).min(std::time::Duration::from_millis(80));
+                }
+                Err(error) => return Err(error),
+            }
+        }
+        unreachable!()
     }
 }
 

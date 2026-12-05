@@ -9,7 +9,7 @@ use std::path::Path;
 use std::process::{Child, ChildStdout, Command, Stdio};
 use std::time::{Duration, Instant};
 
-use super::{Lifeline, Watcher};
+use super::imp::{Lifeline, Watcher};
 
 /// 进程 `pid` 还在不在：`kill -0` 问一声（只问测试自己起的）。
 fn alive(pid: &str) -> bool {

@@ -4,7 +4,10 @@
 
 use std::fs::File;
 use std::io::{self, Seek, SeekFrom};
+#[cfg(unix)]
 use std::os::unix::fs::FileExt;
+#[cfg(windows)]
+use std::os::windows::fs::FileExt;
 use std::path::{Path, PathBuf};
 
 use lm_kernel::kernel::event::Event;
@@ -207,7 +210,7 @@ fn lines_before(file: &File, end: u64, count: u64) -> io::Result<Option<u64>> {
     while high > 0 {
         let low = high.saturating_sub(SCAN as u64);
         let part = &mut block[..usize::try_from(high - low).unwrap_or(SCAN)];
-        match file.read_exact_at(part, low) {
+        match read_exact_at(file, part, low) {
             Ok(()) => {}
             Err(error) if error.kind() == io::ErrorKind::UnexpectedEof => return Ok(None),
             Err(error) => return Err(error),
@@ -221,6 +224,32 @@ fn lines_before(file: &File, end: u64, count: u64) -> io::Result<Option<u64>> {
         high = low;
     }
     Ok((seen == count).then_some(0))
+}
+
+#[cfg(unix)]
+fn read_exact_at(file: &File, buf: &mut [u8], offset: u64) -> io::Result<()> {
+    file.read_exact_at(buf, offset)
+}
+
+#[cfg(windows)]
+fn read_exact_at(file: &File, mut buf: &mut [u8], mut offset: u64) -> io::Result<()> {
+    while !buf.is_empty() {
+        match file.seek_read(buf, offset) {
+            Ok(0) => {
+                return Err(io::Error::new(
+                    io::ErrorKind::UnexpectedEof,
+                    "failed to fill whole buffer",
+                ));
+            }
+            Ok(n) => {
+                buf = &mut buf[n..];
+                offset += n as u64;
+            }
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => {}
+            Err(error) => return Err(error),
+        }
+    }
+    Ok(())
 }
 
 /// 第 `skip` 个换行后面那个字节（第 `skip + 1` 行的开头）：一块块流过去数，不解、不留。换行不够 `skip` 个的没有。

@@ -211,6 +211,7 @@ async fn several_paths_go_by_the_strictest() {
     assert!(by_permissions(&by));
 }
 
+#[cfg(unix)]
 #[tokio::test]
 async fn a_link_to_nowhere_is_refused_and_says_why() {
     let home = Home::outside_temp();

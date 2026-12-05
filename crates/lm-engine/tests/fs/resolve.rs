@@ -2,7 +2,9 @@
 //! 照最近的上级目录算；最后一段不跟链接的（施工 4-9 再补二）。
 
 use crate::support::Site;
-use lm_engine::fs::{ResolveError, Zone, resolve, resolve_itself, tilde};
+#[cfg(unix)]
+use lm_engine::fs::Zone;
+use lm_engine::fs::{ResolveError, resolve, resolve_itself, tilde};
 
 #[test]
 fn a_relative_path_follows_the_working_directory() {
@@ -82,6 +84,7 @@ fn a_missing_file_follows_its_nearest_existing_parent() {
     assert!(matches!(up, Err(ResolveError::ParentOfMissing)), "{up:?}");
 }
 
+#[cfg(unix)]
 #[test]
 fn a_link_counts_where_it_points() {
     use std::os::unix::fs::symlink;
@@ -130,6 +133,7 @@ fn the_last_part_itself_is_what_gets_touched() {
     ));
 }
 
+#[cfg(unix)]
 #[test]
 fn the_last_link_is_not_followed() {
     use std::os::unix::fs::symlink;

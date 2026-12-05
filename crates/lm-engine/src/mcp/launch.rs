@@ -20,6 +20,7 @@ use lm_kernel::config::mcp::{EnvValue, McpServer, Reach};
 use lm_kernel::config::secret::{Reference, Secret};
 use tokio::process::{Child, Command};
 
+#[cfg(unix)]
 use crate::basesystem::Watcher;
 
 /// 标准错误的文件拉起前超过这么大的挪走：1 MiB（同 Miyu 扩展的 `stderr::LARGEST`）。
@@ -122,14 +123,17 @@ pub(crate) fn plan(
     Plan { how, dir, log }
 }
 
-/// 起来的一个服务进程：进程、它的组、看门的。丢掉时整组杀掉，看门的跟着收掉（[`Watcher`] 的 `Drop`）。
+/// 起来的一个服务进程：进程、它的组/作业对象、看门的。丢掉时整组杀掉，看门的跟着收掉（[`Watcher`] 的 `Drop`）。
 pub(crate) struct Spawned {
     /// 服务进程：丢掉时 tokio 杀掉、在后台收掉（`kill_on_drop`）。
     pub(crate) child: Child,
-    /// 组号：看门的进程号；看门的起不来的是服务自己的进程号。
+    /// Unix 上的进程组号；Windows 上的 Win32 Job Object（连同后代一并结束）。
+    #[cfg(unix)]
     group: Option<u32>,
-    /// 看门的：起不来的没有。
+    #[cfg(unix)]
     _watcher: Option<Watcher>,
+    #[cfg(windows)]
+    job: Option<lm_win32::job::Job>,
 }
 
 impl Spawned {
@@ -142,8 +146,13 @@ impl Spawned {
             drop(self.child.start_kill());
             drop(self.child.wait().await);
         }
+        #[cfg(unix)]
         if let Some(group) = self.group.take() {
             kill_group(group);
+        }
+        #[cfg(windows)]
+        if let Some(job) = self.job.take() {
+            job.terminate();
         }
     }
 }
@@ -151,16 +160,19 @@ impl Spawned {
 impl Drop for Spawned {
     /// 没收尾就丢了（会话、程序在停）：整组杀掉。
     fn drop(&mut self) {
+        #[cfg(unix)]
         if let Some(group) = self.group.take() {
             kill_group(group);
+        }
+        #[cfg(windows)]
+        if let Some(job) = self.job.take() {
+            job.terminate();
         }
     }
 }
 
-/// 起一次：工作目录没有的建，标准错误接到它的文件上，起在看门的组里。看门的起不来的记一行 `WARN`，照旧自成一组起。网址的
-/// 服务没有进程，交回出错（调的一方先照 [`How`] 分开走，不会走到这里）。
+/// 起一次：工作目录没有的建，标准错误接到它的文件上，起在看门的组/作业对象里。
 pub(crate) fn spawn(plan: &Plan) -> io::Result<Spawned> {
-    use std::os::unix::process::CommandExt;
     let How::Spawn { program, args, env } = &plan.how else {
         return Err(io::Error::other("a URL server has no process"));
     };
@@ -174,31 +186,61 @@ pub(crate) fn spawn(plan: &Plan) -> io::Result<Spawned> {
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(errors);
-    let watcher = match crate::basesystem::watcher() {
-        Ok(watcher) => match i32::try_from(watcher.group()) {
-            Ok(group) => {
-                command.process_group(group);
-                Some(watcher)
-            }
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        let watcher = match crate::basesystem::watcher() {
+            Ok(watcher) => match i32::try_from(watcher.group()) {
+                Ok(group) => {
+                    command.process_group(group);
+                    Some(watcher)
+                }
+                Err(_) => {
+                    command.process_group(0);
+                    None
+                }
+            },
             Err(_) => {
                 command.process_group(0);
                 None
             }
-        },
-        Err(_) => {
-            command.process_group(0);
-            None
+        };
+        let mut command = Command::from(command);
+        command.kill_on_drop(true);
+        let child = command.spawn()?;
+        let group = watcher.as_ref().map(Watcher::group).or_else(|| child.id());
+        Ok(Spawned {
+            child,
+            group,
+            _watcher: watcher,
+        })
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
+        command.creation_flags(CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP);
+        let job = lm_win32::job::Job::new().ok();
+        let mut command = Command::from(command);
+        command.kill_on_drop(true);
+        let child = command.spawn()?;
+        if let (Some(job), Some(pid)) = (&job, child.id()) {
+            #[expect(
+                clippy::let_underscore_must_use,
+                reason = "无法加入作业对象时退回 kill_on_drop 清理"
+            )]
+            let _ = job.assign_pid(pid);
         }
-    };
-    let mut command = Command::from(command);
-    command.kill_on_drop(true);
-    let child = command.spawn()?;
-    let group = watcher.as_ref().map(Watcher::group).or_else(|| child.id());
-    Ok(Spawned {
-        child,
-        group,
-        _watcher: watcher,
-    })
+        Ok(Spawned { child, job })
+    }
+    #[cfg(not(any(unix, windows)))]
+    {
+        let mut command = Command::from(command);
+        command.kill_on_drop(true);
+        let child = command.spawn()?;
+        Ok(Spawned { child })
+    }
 }
 
 /// 打开 `path` 接标准错误（Miyu 扩展的 `stderr::open`）：目录没有的建，太大的先挪成 `.old`，追加。
@@ -218,6 +260,7 @@ pub(crate) fn stderr(path: &std::path::Path) -> io::Result<std::fs::File> {
 }
 
 /// `kill(-pgid, SIGKILL)`（同 `shell` 的 `process/group.rs`）。组里已经没有进程的，不算出错。
+#[cfg(unix)]
 fn kill_group(id: u32) {
     use rustix::process::{Pid, Signal, kill_process_group};
     let Some(pid) = i32::try_from(id).ok().and_then(Pid::from_raw) else {

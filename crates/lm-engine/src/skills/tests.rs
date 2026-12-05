@@ -79,6 +79,7 @@ fn a_broken_head_is_skipped_and_a_folder_without_the_file_is_not_a_skill() {
     assert_eq!(skipped[0].path, dir.join(FILE));
 }
 
+#[cfg(unix)]
 #[test]
 fn links_into_the_own_folders_are_skipped_but_links_elsewhere_count() {
     let scratch = Scratch::new();

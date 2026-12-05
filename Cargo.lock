@@ -924,6 +924,7 @@ dependencies = [
  "lm-engine",
  "lm-heap",
  "lm-kernel",
+ "lm-win32",
  "memchr",
  "reqwest",
  "rustix",
@@ -962,6 +963,13 @@ dependencies = [
  "sha2",
  "toml_edit",
  "yaml-rust2",
+]
+
+[[package]]
+name = "lm-win32"
+version = "2026.11.3"
+dependencies = [
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

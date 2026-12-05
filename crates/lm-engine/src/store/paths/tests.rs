@@ -10,6 +10,7 @@ fn env() -> Env {
     }
 }
 
+#[cfg(unix)]
 #[test]
 fn without_xdg_the_four_places_are_under_home() {
     let paths = Paths::locate(&env()).unwrap();
@@ -27,6 +28,7 @@ fn without_xdg_the_four_places_are_under_home() {
     );
 }
 
+#[cfg(unix)]
 #[test]
 fn xdg_variables_move_each_place_but_only_when_absolute() {
     let env = Env {
@@ -72,6 +74,7 @@ fn no_home_is_an_error() {
     assert_eq!(Paths::locate(&Env::default()), Err(NoHome));
 }
 
+#[cfg(unix)]
 #[test]
 fn the_bell_goes_to_the_runtime_dir_and_falls_back_to_tmp_or_litemiyu_home() {
     let paths = Paths::locate(&Env {
@@ -109,5 +112,54 @@ fn the_bell_goes_to_the_runtime_dir_and_falls_back_to_tmp_or_litemiyu_home() {
         isolated.bell.tmp,
         Path::new("/tmp/t"),
         "退路不碰系统的 /tmp"
+    );
+}
+
+#[test]
+fn windows_uses_appdata_and_localappdata_with_userprofile_fallback() {
+    let win_env = Env {
+        userprofile: Some(r"C:\Users\me".into()),
+        appdata: Some(r"C:\Users\me\AppData\Roaming".into()),
+        localappdata: Some(r"D:\Local".into()),
+        ..Env::default()
+    };
+    let paths = Paths::locate_windows(&win_env, PathBuf::from(r"C:\Temp")).unwrap();
+    assert_eq!(
+        paths.config,
+        PathBuf::from(r"C:\Users\me\AppData\Roaming").join("litemiyu")
+    );
+    assert_eq!(
+        paths.data,
+        PathBuf::from(r"D:\Local").join("litemiyu").join("data")
+    );
+    assert_eq!(
+        paths.cache,
+        PathBuf::from(r"D:\Local").join("litemiyu").join("cache")
+    );
+    assert_eq!(
+        paths.state,
+        PathBuf::from(r"D:\Local").join("litemiyu").join("state")
+    );
+    assert_eq!(paths.bell.tmp, PathBuf::from(r"C:\Temp"));
+
+    let fallback_env = Env {
+        userprofile: Some(r"C:\Users\me".into()),
+        ..Env::default()
+    };
+    let fallback = Paths::locate_windows(&fallback_env, PathBuf::from(r"C:\Temp")).unwrap();
+    assert_eq!(
+        fallback.config,
+        PathBuf::from(r"C:\Users\me")
+            .join("AppData")
+            .join("Roaming")
+            .join("litemiyu")
+    );
+    assert_eq!(
+        fallback.data,
+        PathBuf::from(r"C:\Users\me")
+            .join("AppData")
+            .join("Local")
+            .join("litemiyu")
+            .join("data")
     );
 }

@@ -44,7 +44,10 @@ fn captured(text: &str) -> Capture {
 
 /// 退出码是 `code` 的结束。
 fn exited(code: i32) -> Ending {
+    #[cfg(unix)]
     let status = std::os::unix::process::ExitStatusExt::from_raw(code << 8);
+    #[cfg(windows)]
+    let status = std::os::windows::process::ExitStatusExt::from_raw(code as u32);
     Ending::Exited(status)
 }
 

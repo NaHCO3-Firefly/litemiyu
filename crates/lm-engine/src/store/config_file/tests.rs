@@ -58,6 +58,7 @@ fn a_directory_is_unreadable() {
     assert!(matches!(read(&path), Err(ReadError::Unreadable(_))));
 }
 
+#[cfg(unix)]
 #[test]
 fn a_link_is_followed_even_outside() {
     let temp = Scratch::bare();
@@ -177,6 +178,7 @@ fn the_bom_goes_back_on_and_is_remembered() {
     assert!(!text(b"a").unwrap().bom);
 }
 
+#[cfg(unix)]
 #[test]
 fn the_permission_bits_stay() {
     use std::os::unix::fs::PermissionsExt;
@@ -192,6 +194,7 @@ fn the_permission_bits_stay() {
     );
 }
 
+#[cfg(unix)]
 #[test]
 fn links_are_followed_and_left_alone() {
     let temp = Scratch::bare();
@@ -243,6 +246,7 @@ fn links_are_followed_and_left_alone() {
 
 /// 写的时候盯着目录 `dir`：名字带 `marker` 的临时文件一出现就看它的权限位，交回看到的。写 `write` 一次没逮到的再写，
 /// 最多 20 次（写得大，窗口有几十毫秒，一般头一次就逮到）。
+#[cfg(unix)]
 fn caught(dir: &std::path::Path, marker: &str, mut write: impl FnMut()) -> u32 {
     use std::os::unix::fs::PermissionsExt;
     use std::sync::Arc;
@@ -277,6 +281,7 @@ fn caught(dir: &std::path::Path, marker: &str, mut write: impl FnMut()) -> u32 {
 }
 
 /// 写的过程中临时文件不比原来的宽（施工 SEC-3，外部审计 L-2）：原来只有本人读得到的配置文件，临时文件建出来就是。
+#[cfg(unix)]
 #[test]
 fn the_temporary_file_is_never_more_open_than_the_original() {
     use std::os::unix::fs::PermissionsExt;

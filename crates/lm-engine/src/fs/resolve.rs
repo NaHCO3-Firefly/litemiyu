@@ -100,7 +100,15 @@ pub fn tilde(input: &str) -> Option<&str> {
         return Some("");
     }
     // 连着几个分隔符都去掉（同 Miyu AU-009）：只去一个的话，`~//etc` 剩下 `/etc`，接到家目录上是绝对路径，家目录整个丢了。
-    rest.starts_with('/').then(|| rest.trim_start_matches('/'))
+    #[cfg(not(windows))]
+    {
+        rest.starts_with('/').then(|| rest.trim_start_matches('/'))
+    }
+    #[cfg(windows)]
+    {
+        (rest.starts_with('/') || rest.starts_with('\\'))
+            .then(|| rest.trim_start_matches(['/', '\\']))
+    }
 }
 
 /// 还不存在的路径：从长往短试它的上级目录，最近的、已经存在的那一层换成真实的位置，再接上后面几段。

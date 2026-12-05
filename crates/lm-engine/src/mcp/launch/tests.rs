@@ -82,6 +82,7 @@ fn plan_of(server: &McpServer) -> How {
 
 /// 进程的状态和进程组（`ps -o stat= -o pgid=`，Linux、macOS、BSD 都认）；没有的（收掉了）没有。原来读 `/proc/<pid>/stat`，
 /// macOS 上没有 `/proc`（LM-7）。
+#[cfg(unix)]
 fn stat(pid: u32) -> Option<(char, u32)> {
     let out = std::process::Command::new("ps")
         .args(["-o", "stat=", "-o", "pgid=", "-p", &pid.to_string()])
@@ -97,6 +98,7 @@ fn stat(pid: u32) -> Option<(char, u32)> {
     Some((state, group))
 }
 
+#[cfg(unix)]
 #[tokio::test]
 async fn a_server_runs_in_the_watchers_group_and_dropping_it_kills_the_group() {
     let dir = std::env::temp_dir().join(format!("lm-mcp-launch-{}", std::process::id()));
@@ -182,12 +184,21 @@ async fn environment_probe() {
         return;
     };
     let dir = out.with_extension("d");
+    #[cfg(unix)]
+    let command = vec![
+        "sh".to_string(),
+        "-c".to_string(),
+        format!("env > '{}'", out.display()),
+    ];
+    #[cfg(windows)]
+    let command = vec![
+        "cmd".to_string(),
+        "/d".to_string(),
+        "/c".to_string(),
+        format!("set > \"{}\"", out.display()),
+    ];
     let probe = server(Reach::Command {
-        command: vec![
-            "sh".to_string(),
-            "-c".to_string(),
-            format!("env > '{}'", out.display()),
-        ],
+        command,
         env: vec![("PLAIN".to_string(), EnvValue::Text("one".to_string()))],
     });
     let plan = plan(&probe, &secrets, dir.join("work"), dir.join("probe.stderr"));

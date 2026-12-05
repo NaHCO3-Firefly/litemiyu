@@ -13,6 +13,7 @@ mod scratch;
 pub use opening::Opening;
 pub use scratch::Scratch;
 
+#[cfg(unix)]
 use std::os::unix::fs::DirBuilderExt;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -61,11 +62,11 @@ impl Home {
         let mut root = Paths::under(&scratch.0.join("data"));
         // 门铃（LM-4）放在测试自己的「$XDG_RUNTIME_DIR」里（0700），不碰真的运行时目录。
         let run = scratch.0.join("run");
-        std::fs::DirBuilder::new()
-            .recursive(true)
-            .mode(0o700)
-            .create(&run)
-            .expect("建得了运行时目录");
+        let mut builder = std::fs::DirBuilder::new();
+        builder.recursive(true);
+        #[cfg(unix)]
+        builder.mode(0o700);
+        builder.create(&run).expect("建得了运行时目录");
         root.bell.runtime = Some(run);
         let home = scratch.0.join("home");
         std::fs::create_dir_all(&home).expect("建得了假的家");

@@ -4,7 +4,7 @@
 //! 头五个三个平台都一样、先后不变：`~/.ssh`、`~/.gnupg`、`~/.claude`、`~/.miyu`、`~/.config/gh`。
 
 /// Linux、BSD：照对照报告的推荐（`私密目录-各家对照.md`「推荐的 Miyu 出厂清单」）。BSD 上的桌面程序也照 XDG 放，同一份。
-#[cfg(not(target_os = "macos"))]
+#[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
 pub const SHIPPED_PRIVATE: &[&str] = &[
     "~/.ssh",
     "~/.gnupg",
@@ -89,4 +89,41 @@ pub const SHIPPED_PRIVATE: &[&str] = &[
     "~/Library/Application Support/Firefox",
     "~/Library/Application Support/1Password",
     "~/Library/Application Support/Bitwarden",
+];
+
+/// Windows：头五个同其它平台，其余按漫游/本地 `AppData` 常见凭据与浏览器配置列出。
+#[cfg(target_os = "windows")]
+pub const SHIPPED_PRIVATE: &[&str] = &[
+    "~/.ssh",
+    "~/.gnupg",
+    "~/.claude",
+    "~/.miyu",
+    "~/.config/gh",
+    "~/.codex",
+    "~/.gemini",
+    "~/.aws",
+    "~/.azure",
+    "~/.kube",
+    "~/.docker",
+    "~/.git-credentials",
+    "~/.netrc",
+    "~/.pypirc",
+    "~/.cargo/credentials.toml",
+    "~/.gem/credentials",
+    "~/.vault-token",
+    "~/.terraform.d",
+    "~/.pgpass",
+    "~/AppData/Roaming/gh",
+    "~/AppData/Roaming/gcloud",
+    "~/AppData/Roaming/Mozilla",
+    "~/AppData/Roaming/Thunderbird",
+    "~/AppData/Roaming/Opera Software",
+    "~/AppData/Local/Google/Chrome",
+    "~/AppData/Local/Google/Chrome Beta",
+    "~/AppData/Local/Chromium",
+    "~/AppData/Local/BraveSoftware",
+    "~/AppData/Local/Microsoft/Edge",
+    "~/AppData/Local/Vivaldi",
+    "~/AppData/Local/1Password",
+    "~/AppData/Local/Bitwarden",
 ];

@@ -8,7 +8,6 @@
 
 use std::collections::BTreeMap;
 use std::ffi::OsString;
-use std::os::unix::fs::MetadataExt;
 
 use lm_kernel::kernel::event::ContextInjected;
 use lm_kernel::kernel::facts::Present;
@@ -31,8 +30,36 @@ const NONE: &str = include_str!("../../../../resources/core/skills/none.txt");
 /// 技能的功能编号的开头（`lm_kernel::policy::skill::feature_id`）。
 const SKILL_PREFIX: &str = "skill-";
 
-/// 一个 `SKILL.md` 的样子：inode、修改时刻（纳秒）、大小。工具写文件是写临时文件再改名，inode 跟着换。
+/// 一个 `SKILL.md` 的样子：Unix 上用 inode、修改时刻（纳秒）、大小；Windows 上用创建时间、修改时刻、大小。
+#[cfg(unix)]
 type Look = (u64, i64, i64, u64);
+
+#[cfg(windows)]
+type Look = (u64, u64, u64);
+
+#[cfg(not(any(unix, windows)))]
+type Look = (Option<std::time::SystemTime>, u64);
+
+fn look_of(meta: &std::fs::Metadata) -> Look {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        (meta.ino(), meta.mtime(), meta.mtime_nsec(), meta.size())
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        (
+            meta.creation_time(),
+            meta.last_write_time(),
+            meta.file_size(),
+        )
+    }
+    #[cfg(not(any(unix, windows)))]
+    {
+        (meta.modified().ok(), meta.len())
+    }
+}
 
 /// 人放技能的文件夹这一刻的指纹和这一轮的技能开关：一样的就当没变。
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -57,7 +84,7 @@ impl Stamp {
                 // 跟着链接看（技能的文件夹可以是链接）。
                 let look = std::fs::metadata(dir.join(&name).join(FILE))
                     .ok()
-                    .map(|meta| (meta.ino(), meta.mtime(), meta.mtime_nsec(), meta.size()));
+                    .map(|meta| look_of(&meta));
                 (name, look)
             })
             .collect();

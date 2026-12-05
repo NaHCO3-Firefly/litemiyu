@@ -72,10 +72,20 @@ pub(crate) fn create_dir_anywhere(dir: &Path) -> io::Result<()> {
 
 /// 上一层 `parent` 已经有了，建 `dir` 这一层（Unix 上 0700），同步上一层；同一时刻别处建好的也算。
 fn make_one(dir: &Path, parent: Option<&Path>) -> io::Result<()> {
-    let created = {
-        use std::os::unix::fs::DirBuilderExt;
-        fs::DirBuilder::new().mode(0o700).create(dir)
+    let builder = {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::DirBuilderExt;
+            let mut builder = fs::DirBuilder::new();
+            builder.mode(0o700);
+            builder
+        }
+        #[cfg(not(unix))]
+        {
+            fs::DirBuilder::new()
+        }
     };
+    let created = builder.create(dir);
     match created {
         Ok(()) => {}
         // 同一时刻别处建好的，也算。
@@ -91,12 +101,21 @@ fn make_one(dir: &Path, parent: Option<&Path>) -> io::Result<()> {
 }
 
 /// 同步目录：新建文件、新建目录、改名以后做，这一项本身才算落盘。
+/// Windows 上普通进程不能打开目录句柄调 `FlushFileBuffers`，文件本身的 `sync_all`/`rename` 已落盘，此处跳过。
 ///
 /// # Errors
 ///
 /// 打不开这个目录，或者同步不了。
 pub(crate) fn sync_dir(dir: &Path) -> io::Result<()> {
-    fs::File::open(dir)?.sync_all()
+    #[cfg(unix)]
+    {
+        fs::File::open(dir)?.sync_all()
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = dir;
+        Ok(())
+    }
 }
 
 /// 在 `dir` 里新建一个临时文件，名字照 `name` 起，只许新建。撞上崩溃留下的同名文件，换下一个名字。
@@ -121,10 +140,13 @@ pub(crate) fn create_temp_with(
 ) -> io::Result<(PathBuf, File)> {
     let mut options = OpenOptions::new();
     options.write(true).create_new(true);
+    #[cfg(unix)]
     if let Some(mode) = mode {
         use std::os::unix::fs::OpenOptionsExt;
         options.mode(mode);
     }
+    #[cfg(not(unix))]
+    let _ = mode;
     for _ in 0..TEMP_TRIES {
         let path = dir.join(name());
         match options.open(&path) {

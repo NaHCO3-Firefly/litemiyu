@@ -1,7 +1,6 @@
 //! 收件目录的一封往坏里测（L7 二）：写进去、照文件名的先后读回来；写到一半的临时文件不读；坏的、认不出的、太大的、不是文件的
 //! 读出原因、挪到一边；对方的会话目录不在了、收件目录写不进去的交回错，不留临时文件。
 
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
 use lm_kernel::kernel::id::{CallId, SessionId};
@@ -165,23 +164,27 @@ fn a_missing_session_or_an_unwritable_inbox_is_an_error_and_leaves_nothing() {
     .expect_err("会话目录不在");
     assert_eq!(gone.kind(), std::io::ErrorKind::NotFound);
     assert!(!root.0.join(TO).exists(), "不替它建会话目录");
-    let dir = target(&root);
-    let inbox = dir.join(INBOX);
-    std::fs::create_dir(&inbox).expect("建得了");
-    std::fs::set_permissions(&inbox, std::fs::Permissions::from_mode(0o555)).expect("改得了");
-    let refused = post(
-        &root.0,
-        &session(TO),
-        &message("在吗", "call_1_2"),
-        &root.bell(),
-    );
-    std::fs::set_permissions(&inbox, std::fs::Permissions::from_mode(0o755)).expect("改得回");
-    // 跑测试的是 root 时只读挡不住：只查挡住了的那一种。
-    if refused.is_err() {
-        assert!(
-            std::fs::read_dir(&inbox).expect("读得了").next().is_none(),
-            "不留临时文件"
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = target(&root);
+        let inbox = dir.join(INBOX);
+        std::fs::create_dir(&inbox).expect("建得了");
+        std::fs::set_permissions(&inbox, std::fs::Permissions::from_mode(0o555)).expect("改得了");
+        let refused = post(
+            &root.0,
+            &session(TO),
+            &message("在吗", "call_1_2"),
+            &root.bell(),
         );
+        std::fs::set_permissions(&inbox, std::fs::Permissions::from_mode(0o755)).expect("改得回");
+        // 跑测试的是 root 时只读挡不住：只查挡住了的那一种。
+        if refused.is_err() {
+            assert!(
+                std::fs::read_dir(&inbox).expect("读得了").next().is_none(),
+                "不留临时文件"
+            );
+        }
     }
 }
 

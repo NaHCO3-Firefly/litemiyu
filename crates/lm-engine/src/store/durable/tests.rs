@@ -12,6 +12,7 @@ fn missing_levels_are_made_one_by_one() {
     assert!(deep.is_dir());
     // 建两次也不出错。
     create_dir_anywhere(&deep).unwrap();
+    #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
         for level in [

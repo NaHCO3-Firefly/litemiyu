@@ -1,12 +1,15 @@
+#![cfg(unix)]
 //! 路上一层链接都不跟地打开（施工 5-10 下）：普通的打得开；路上、最后一层有链接的报 `ELOOP`；一层一层打开那条路
 //! （Linux 上 `openat2` 用不了时退回的，BSD 上一直走的）单独测。
 
-use std::fs;
-use std::io::Read;
-use std::path::PathBuf;
+use std::fs::{self, File};
+use std::io::{self, Read};
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use super::*;
+use rustix::fs::OFlags;
+
+use super::imp::*;
 
 /// 一个用完就删的临时目录，换成了真实的位置：`real/f.txt`，`via` 指向 `real`。
 struct Scratch(PathBuf);

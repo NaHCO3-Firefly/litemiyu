@@ -16,7 +16,9 @@ use std::sync::mpsc;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
-use super::lifeline::{self, Watcher};
+#[cfg(unix)]
+use super::lifeline;
+use super::lifeline::Watcher;
 use super::output::{Capture, Decoder};
 
 mod group;
@@ -118,11 +120,35 @@ pub(super) fn spawn(mut command: Command, apart: bool) -> io::Result<Spawned> {
         }
     };
     command.stdin(Stdio::null());
-    let watch = alone(&mut command);
-    // 父进程手里的写端在 `command` 里，这里起完就丢掉它：留着的话，命令都退出了读的一头也读不到结尾。
-    let child = command.spawn()?;
-    drop(command);
-    let group = Group(watch.as_ref().map_or_else(|| child.id(), Watcher::group));
+    #[cfg(unix)]
+    let (child, group, watch) = {
+        let watch = alone(&mut command);
+        // 父进程手里的写端在 `command` 里，这里起完就丢掉它：留着的话，命令都退出了读的一头也读不到结尾。
+        let child = command.spawn()?;
+        let group = Group(watch.as_ref().map_or_else(|| child.id(), Watcher::group));
+        drop(command);
+        (child, group, watch)
+    };
+    #[cfg(windows)]
+    let (child, group, watch) = {
+        let job = lm_win32::job::Job::new().ok().map(Arc::new);
+        let child = command.spawn()?;
+        if let Some(job) = &job {
+            #[expect(
+                clippy::let_underscore_must_use,
+                reason = "无法加入作业对象时退回按子进程生命周期清理"
+            )]
+            let _ = job.assign(&child);
+        }
+        drop(command);
+        (child, Group(job), None)
+    };
+    #[cfg(not(any(unix, windows)))]
+    let (child, group, watch) = {
+        let child = command.spawn()?;
+        drop(command);
+        (child, Group, None)
+    };
     Ok(Spawned {
         child,
         group,
@@ -171,7 +197,14 @@ pub(super) fn start(
 impl Started {
     /// 整组杀的时候认它。
     pub(super) fn group(&self) -> Group {
-        self.group
+        #[cfg(unix)]
+        {
+            self.group
+        }
+        #[cfg(not(unix))]
+        {
+            self.group.clone()
+        }
     }
 }
 
@@ -252,6 +285,7 @@ fn lock(output: &Mutex<Sink>) -> MutexGuard<'_, Sink> {
 }
 
 /// 让命令自成一组，整组杀得掉：先起看门的，命令进它的组（施工 7-8），起不来的照旧自成一组。
+#[cfg(unix)]
 fn alone(command: &mut Command) -> Option<Watcher> {
     use std::os::unix::process::CommandExt;
     match lifeline::watcher() {

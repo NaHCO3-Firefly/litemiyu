@@ -330,6 +330,7 @@ async fn the_output_is_pushed_to_the_heads_as_it_comes() {
 }
 
 /// 叫停、信号、`pkill -f` 那几条。
+#[cfg(unix)]
 #[path = "shell/unix.rs"]
 mod unix;
 

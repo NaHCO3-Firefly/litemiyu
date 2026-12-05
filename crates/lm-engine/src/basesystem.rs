@@ -30,6 +30,7 @@ use crate::tool::{Catalog, Tool};
 
 pub use load::LoadError;
 /// 主程序没了它起的进程跟着没的看门的（`shell/lifeline.rs`）：MCP 服务也起在看门的组里（L5 六，`crate::mcp`）。
+#[cfg(unix)]
 pub(crate) use shell::lifeline::{Watcher, watcher};
 
 /// 基础系统的每件工具：照编进程序的字造好。

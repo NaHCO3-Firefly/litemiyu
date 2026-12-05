@@ -165,14 +165,21 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 
 /// 怎么结束的：有退出码的照退出码；没有的是被信号杀掉的。
 pub(super) fn exit(status: ExitStatus) -> Exit {
-    use std::os::unix::process::ExitStatusExt;
     match status.code() {
         Some(code) => Exit::Code(code),
-        None => Exit::Signal(
-            status
-                .signal()
-                .and_then(|signal| u32::try_from(signal).ok())
-                .unwrap_or(0),
-        ),
+        None => {
+            #[cfg(unix)]
+            {
+                use std::os::unix::process::ExitStatusExt;
+                Exit::Signal(
+                    status
+                        .signal()
+                        .and_then(|signal| u32::try_from(signal).ok())
+                        .unwrap_or(0),
+                )
+            }
+            #[cfg(not(unix))]
+            Exit::Signal(0)
+        }
     }
 }

@@ -23,6 +23,9 @@ pub fn os_name() -> &'static str {
 
 /// 认一次。
 fn detect() -> String {
+    if cfg!(target_os = "windows") {
+        return "Windows".to_string();
+    }
     if cfg!(target_os = "macos") {
         return std::fs::read_to_string("/System/Library/CoreServices/SystemVersion.plist")
             .ok()
@@ -41,6 +44,7 @@ fn fallback(os: &str) -> String {
     match os {
         "linux" => "Linux",
         "macos" => "macOS",
+        "windows" => "Windows",
         "freebsd" => "FreeBSD",
         "openbsd" => "OpenBSD",
         "netbsd" => "NetBSD",

@@ -104,6 +104,7 @@ fn ordinary_paths_pass_and_are_handed_to_the_tool() {
 /// 数据目录还没建、上级里有链接（LM-7：macOS 的 CI 上临时目录在 `/var` 下，`/var` 是链接，下面两条红在这里）：自己的数据目录
 /// 照样拦得住。原来记数据目录时只 `canonicalize`，还没建的记成原样的路径，目标照最近的上级换成真实位置以后落不进去，放行了。
 /// 在 Linux 上自己摆一个链接照样能看到。
+#[cfg(unix)]
 #[test]
 fn the_own_data_is_refused_when_its_parent_is_a_link_and_it_is_not_made_yet() {
     let base = home().with_extension("link");

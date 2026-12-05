@@ -61,6 +61,7 @@ mod tests {
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
+    #[cfg(unix)]
     #[test]
     fn the_jobs_dir_is_only_for_its_owner() {
         use std::os::unix::fs::PermissionsExt;

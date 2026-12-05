@@ -28,14 +28,14 @@ impl Shown {
             return if rest.as_os_str().is_empty() {
                 ".".to_string()
             } else {
-                rest.to_string_lossy().into_owned()
+                crate::session::path_text(rest)
             };
         }
         plain(real)
     }
 }
 
-/// 绝对路径写成字：照原样（Miyu 在这里另去掉 Windows 换真实位置时加上的前缀，LiteMiyu 只管 Unix，没有这一步）。
+/// 绝对路径写成字：Windows 上去掉 `\\?\` 前缀并将 `\` 转为 `/`，Unix 上保持原样。
 pub(crate) fn plain(real: &Path) -> String {
-    real.to_string_lossy().into_owned()
+    crate::session::path_text(real)
 }

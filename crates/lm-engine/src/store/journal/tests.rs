@@ -95,6 +95,7 @@ fn a_broken_last_line_stops_the_write() {
 /// 审计 2026-11-18 #061（journal 那一半）：配置、密钥改动的日志只给自己读写（0600），同输入历史（`input/saved.rs`）、配置文件里
 /// 有密钥的那种写法（`config_file.rs` 的 `Mode::Private`）。原来照系统默认建，umask 022 下是 0644。所在的状态目录新建时是
 /// 0700（`durable.rs`），这一条是防目录是人自己建的、放宽了的。
+#[cfg(unix)]
 #[test]
 fn the_journal_is_created_readable_only_by_its_owner() {
     use std::os::unix::fs::PermissionsExt;
@@ -106,6 +107,7 @@ fn the_journal_is_created_readable_only_by_its_owner() {
 }
 
 /// 审计 2026-11-18 #061：已有的、别人读得到写得了的（旧版本照 0644 建的）追加时收紧成只给自己。
+#[cfg(unix)]
 #[test]
 fn an_existing_journal_open_to_others_is_tightened() {
     use std::os::unix::fs::PermissionsExt;

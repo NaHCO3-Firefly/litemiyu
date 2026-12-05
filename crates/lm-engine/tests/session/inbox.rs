@@ -3,6 +3,7 @@
 //! 里它是 `closed`，丙下次打开时收到；写到一半的、坏的、认不出的不弄坏会话、挪到一边；两封照文件名的先后到；同时发的都到；
 //! 收件目录写不进去的发的一方拿到一句看得懂的错；防刷屏在发的一方当场拦，对方回过话以后又能发。
 
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 
 use lm_engine::session::Handle;
@@ -154,6 +155,7 @@ async fn a_message_wakes_an_idle_window_and_shows_who_sent_it() {
     );
 }
 
+#[cfg(unix)]
 #[tokio::test]
 async fn a_message_mid_turn_comes_in_at_the_next_step() {
     let home = Home::new();
@@ -305,6 +307,7 @@ async fn two_windows_sending_at_once_both_arrive() {
     assert_eq!(heard(&log, c.id()), ["丙来了"]);
 }
 
+#[cfg(unix)]
 #[tokio::test]
 async fn an_unwritable_inbox_gives_the_sender_a_plain_error() {
     let home = Home::new();

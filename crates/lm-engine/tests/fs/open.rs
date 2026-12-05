@@ -29,6 +29,7 @@ fn a_directory_or_a_missing_file_is_refused() {
 }
 
 /// 检查完以后，上级目录被换成了指向别处的链接（施工 5-10 下）：打开时路上一层链接都不跟。
+#[cfg(unix)]
 #[test]
 fn a_link_on_the_way_is_not_followed() {
     use std::os::unix::fs::symlink;
@@ -43,6 +44,7 @@ fn a_link_on_the_way_is_not_followed() {
     );
 }
 
+#[cfg(unix)]
 #[test]
 fn a_link_as_the_last_part_is_not_followed() {
     use std::os::unix::fs::symlink;
@@ -57,6 +59,7 @@ fn a_link_as_the_last_part_is_not_followed() {
     );
 }
 
+#[cfg(unix)]
 #[test]
 fn a_fifo_is_refused_without_waiting_for_a_writer() {
     let site = Site::new();
@@ -78,6 +81,7 @@ fn a_fifo_is_refused_without_waiting_for_a_writer() {
     assert_eq!(result, "Err(NotAFile(Fifo))");
 }
 
+#[cfg(unix)]
 #[test]
 fn a_device_and_a_socket_are_refused() {
     assert!(matches!(

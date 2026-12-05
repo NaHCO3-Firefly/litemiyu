@@ -394,22 +394,21 @@ fn line(mut text: String) -> String {
 
 /// 杀掉它的信号。
 fn signal(status: std::process::ExitStatus) -> String {
-    use std::os::unix::process::ExitStatusExt;
-    status
-        .signal()
-        .map_or_else(|| "?".to_string(), |signal| signal.to_string())
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::ExitStatusExt;
+        status
+            .signal()
+            .map_or_else(|| "?".to_string(), |signal| signal.to_string())
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = status;
+        "?".to_string()
+    }
 }
 
 /// 怎么结束的（人跑的命令交给界面的）：有退出码的照退出码；没有的是被信号杀掉的。
 fn exit(status: std::process::ExitStatus) -> Exit {
-    use std::os::unix::process::ExitStatusExt;
-    match status.code() {
-        Some(code) => Exit::Code(code),
-        None => Exit::Signal(
-            status
-                .signal()
-                .and_then(|signal| u32::try_from(signal).ok())
-                .unwrap_or(0),
-        ),
-    }
+    background::exit(status)
 }

@@ -174,10 +174,18 @@ impl Mode {
         match self {
             Mode::Private => Some(0o600),
             Mode::Keep => {
-                use std::os::unix::fs::PermissionsExt;
-                fs::metadata(target)
-                    .ok()
-                    .map(|metadata| metadata.permissions().mode() & 0o777)
+                #[cfg(unix)]
+                {
+                    use std::os::unix::fs::PermissionsExt;
+                    fs::metadata(target)
+                        .ok()
+                        .map(|metadata| metadata.permissions().mode() & 0o777)
+                }
+                #[cfg(not(unix))]
+                {
+                    let _ = target;
+                    None
+                }
             }
         }
     }
@@ -252,7 +260,37 @@ fn replace(
     if now.as_deref() != read {
         return Err(WriteError::Changed);
     }
-    Ok(fs::rename(temp, target)?)
+    rename_replace(temp, target)?;
+    Ok(())
+}
+
+/// 改名覆盖目标文件：Windows 上目标若正被杀软或编辑器短暂打开，`MoveFileExW` 会报 `PermissionDenied`，
+/// 在非只读的前提下短退避重试几次。
+fn rename_replace(temp: &Path, target: &Path) -> io::Result<()> {
+    #[cfg(not(windows))]
+    {
+        fs::rename(temp, target)
+    }
+    #[cfg(windows)]
+    {
+        let mut delay = std::time::Duration::from_millis(10);
+        for attempt in 0..8 {
+            match fs::rename(temp, target) {
+                Ok(()) => return Ok(()),
+                Err(error)
+                    if error.kind() == io::ErrorKind::PermissionDenied
+                        && attempt < 7
+                        && !fs::metadata(target)
+                            .is_ok_and(|meta| meta.permissions().readonly()) =>
+                {
+                    std::thread::sleep(delay);
+                    delay = (delay * 2).min(std::time::Duration::from_millis(80));
+                }
+                Err(error) => return Err(error),
+            }
+        }
+        unreachable!()
+    }
 }
 
 /// 顺着链接找到本体：相对的照链接所在的目录接，最多 40 层，绕圈的报错。本体还没有的，就是它该在的地方。

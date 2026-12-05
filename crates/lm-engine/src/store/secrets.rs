@@ -60,9 +60,15 @@ pub fn write(path: &Path, content: &[u8], read: Option<&str>) -> Result<(), Writ
 }
 
 /// 组、别人读不读得到（顺着链接看本体）。看不了的当读不到：读得进来的文件，看不了权限是少见的事，不为它报一条假的。
+#[cfg(unix)]
 fn open_to_others(path: &Path) -> bool {
     use std::os::unix::fs::PermissionsExt;
     std::fs::metadata(path).is_ok_and(|metadata| metadata.permissions().mode() & 0o044 != 0)
+}
+
+#[cfg(not(unix))]
+fn open_to_others(_path: &Path) -> bool {
+    false
 }
 
 #[cfg(test)]

@@ -38,12 +38,17 @@ pub fn locate(var: &dyn Fn(&str) -> Option<String>) -> Result<PathBuf, &'static 
     let home = || {
         var("HOME")
             .filter(|home| !home.is_empty())
+            .or_else(|| {
+                cfg!(windows)
+                    .then(|| var("USERPROFILE").filter(|home| !home.is_empty()))
+                    .flatten()
+            })
             .map(PathBuf::from)
     };
     match var("MIYU_HOME").filter(|set| !set.is_empty()) {
         Some(set) => {
-            let path = match set.strip_prefix('~') {
-                Some(rest) => home().ok_or("no_home")?.join(rest.trim_start_matches('/')),
+            let path = match crate::fs::tilde(&set) {
+                Some(rest) => home().ok_or("no_home")?.join(rest),
                 None => PathBuf::from(set),
             };
             if path.is_absolute() {

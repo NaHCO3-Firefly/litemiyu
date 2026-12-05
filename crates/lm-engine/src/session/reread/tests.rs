@@ -71,6 +71,7 @@ fn each_file_comes_back_in_order() {
     assert_eq!(got[5], Reread::Unreadable, "没有");
 }
 
+#[cfg(unix)]
 #[test]
 fn a_link_is_not_followed() {
     let scratch = Scratch::new();

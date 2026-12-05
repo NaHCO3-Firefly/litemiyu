@@ -123,7 +123,7 @@ impl Started {
         timeout: Duration,
         wakes: Wakes,
     ) -> io::Result<Finished> {
-        self.wait_or_kill((timeout, wakes), KILL_WAIT, Group::kill)
+        self.wait_or_kill((timeout, wakes), KILL_WAIT, |group| group.kill())
     }
 
     /// 同 [`Self::wait`]，只是到时不杀：读到的那一段、之后的输出、进程交回去，接着跑（施工 7-12）。
@@ -184,7 +184,7 @@ impl Started {
         self,
         (timeout, wakes): (Duration, Wakes),
         patience: Duration,
-        kill: impl FnOnce(Group),
+        kill: impl FnOnce(&Group),
     ) -> io::Result<Finished> {
         let Started {
             child,
@@ -202,7 +202,7 @@ impl Started {
                     Woke::Halted => Ending::Halted,
                     _ => Ending::TimedOut,
                 };
-                kill(group);
+                kill(&group);
                 match wakes.within(patience) {
                     Woke::Exited(status, child) => {
                         status?;

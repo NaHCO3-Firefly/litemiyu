@@ -2,6 +2,7 @@
 //! 读回失败（日志的一行坏了、读盘出错、被截短）这一轮一个请求都不发，照「没发出去」收场，原话写明读不回、为什么，会话照旧跑；
 //! 日志好了，下一句照常，请求里连读不回的那一轮人说的话也在。
 
+#[cfg(unix)]
 use std::os::unix::fs::{MetadataExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -186,6 +187,7 @@ async fn a_broken_line_sends_nothing_says_why_and_the_next_one_goes_through() {
     stop(&handle).await;
 }
 
+#[cfg(unix)]
 #[tokio::test]
 async fn an_unreadable_log_sends_nothing_says_why_and_the_next_one_goes_through() {
     let home = Home::new();

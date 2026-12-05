@@ -85,6 +85,7 @@ fn when_it_cannot_be_put_in_place_the_temporary_file_goes_away() {
 }
 
 /// 检查完以后，上级目录被换成了指向别处的链接（施工 5-10 下）：一个字节都不落到链接指的地方，也不留临时文件。
+#[cfg(unix)]
 #[test]
 fn a_link_on_the_way_is_not_written_through() {
     let scratch = Scratch::new();
@@ -105,6 +106,7 @@ fn a_link_on_the_way_is_not_written_through() {
 
 /// 写的时候盯着目录 `dir`：名字带 `marker` 的临时文件一出现就看它的权限位，交回看到的。写 `write` 一次没逮到的再写，
 /// 最多 20 次（写得大，窗口有几十毫秒，一般头一次就逮到）。
+#[cfg(unix)]
 fn caught(dir: &std::path::Path, marker: &str, mut write: impl FnMut()) -> u32 {
     use std::os::unix::fs::PermissionsExt;
     use std::sync::Arc;
@@ -140,6 +142,7 @@ fn caught(dir: &std::path::Path, marker: &str, mut write: impl FnMut()) -> u32 {
 
 /// 写的过程中临时文件不比原来的宽（施工 SEC-3，外部审计 L-2）：原来只有本人读得到的，临时文件建出来就是，不先照系统默认
 /// 建成别人也读得到、写完才收回。
+#[cfg(unix)]
 #[test]
 fn the_temporary_file_is_never_more_open_than_the_original() {
     use std::os::unix::fs::PermissionsExt;

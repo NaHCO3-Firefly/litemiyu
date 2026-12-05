@@ -98,6 +98,7 @@ fn a_secret_word_counts_anywhere_in_the_name() {
     );
 }
 
+#[cfg(unix)]
 #[test]
 fn names_that_are_not_text_still_pass() {
     use std::os::unix::ffi::OsStringExt;

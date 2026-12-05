@@ -22,6 +22,7 @@
 //! [`Peer::Heard`]）：同一条通道，先于那条命令办。
 
 use std::ffi::OsString;
+#[cfg(unix)]
 use std::os::unix::net::UnixDatagram;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -35,6 +36,9 @@ use lm_kernel::kernel::session::{Command, Outcome, Reason};
 use lm_kernel::kernel::time::Timestamp;
 
 use super::Peer;
+#[cfg(not(unix))]
+use super::bell::Placed;
+#[cfg(unix)]
 use super::bell::{self, Placed};
 use super::letter::{self, INBOX, Letter};
 use crate::session::blocking::blocking;
@@ -57,8 +61,10 @@ const STALE_TEMP: Duration = Duration::from_secs(600);
 /// 拿到锁时备好的：收件目录建好了，绑上了门铃的有它的套接字。交给 [`listen`]。
 #[derive(Debug)]
 pub(crate) struct Inbox {
+    #[cfg(unix)]
     socket: Option<UnixDatagram>,
     /// 有门铃时多久兜底扫一次、没有门铃时多久扫一次（[`Bell::every`]、[`Bell::bare`]）。
+    #[cfg(unix)]
     every: Duration,
     bare: Duration,
 }
@@ -71,36 +77,43 @@ pub(crate) fn watch(dir: &Path, bell: &Bell) -> std::io::Result<(Inbox, Option<P
         Err(error) if error.kind() != std::io::ErrorKind::AlreadyExists => return Err(error),
         _ => {}
     }
+    #[cfg(unix)]
     let (socket, placed) = match bell::bind(bell, dir) {
         Some(bound) => (Some(bound.socket), Some(bound.placed)),
         None => (None, None),
     };
+    #[cfg(not(unix))]
+    let placed = None;
     let inbox = Inbox {
+        #[cfg(unix)]
         socket,
+        #[cfg(unix)]
         every: bell.every,
         bare: bell.bare,
     };
     Ok((inbox, placed))
 }
 
+enum Waiter {
+    #[cfg(unix)]
+    Unix(tokio::net::UnixDatagram, Duration),
+    Bare,
+}
+
 /// 起等收件目录的任务：会话 `me` 在 `dir`，交给 `handle` 的 actor。
 pub(crate) fn listen(inbox: Inbox, dir: PathBuf, me: SessionId, handle: WeakHandle) -> AbortHandle {
-    // 套不上事件循环的当没有门铃。
-    let socket = inbox
+    #[cfg(unix)]
+    let waiter = inbox
         .socket
-        .and_then(|socket| tokio::net::UnixDatagram::from_std(socket).ok());
-    let every = (inbox.every, inbox.bare);
-    tokio::spawn(run(socket, dir, me, handle, every)).abort_handle()
+        .and_then(|socket| tokio::net::UnixDatagram::from_std(socket).ok())
+        .map_or(Waiter::Bare, |socket| Waiter::Unix(socket, inbox.every));
+    #[cfg(not(unix))]
+    let waiter = Waiter::Bare;
+    tokio::spawn(run(waiter, dir, me, handle, inbox.bare)).abort_handle()
 }
 
 /// 扫一遍、交完，等门铃响或者到点，再扫。会话停了的停下。
-async fn run(
-    mut socket: Option<tokio::net::UnixDatagram>,
-    dir: PathBuf,
-    me: SessionId,
-    handle: WeakHandle,
-    (every, bare): (Duration, Duration),
-) {
+async fn run(mut waiter: Waiter, dir: PathBuf, me: SessionId, handle: WeakHandle, bare: Duration) {
     let mut first = true;
     loop {
         let inbox = dir.join(INBOX);
@@ -120,24 +133,25 @@ async fn run(
                 return;
             }
         }
-        wait(&mut socket, every, bare).await;
+        wait(&mut waiter, bare).await;
     }
 }
 
 /// 等门铃响，最多等 `every`（到点了也回去扫一遍）；没有门铃的干等 `bare`。门铃出了错的扔掉，之后只靠扫。
-async fn wait(socket: &mut Option<tokio::net::UnixDatagram>, every: Duration, bare: Duration) {
-    let Some(bell) = socket.as_ref() else {
-        tokio::time::sleep(bare).await;
-        return;
-    };
-    match tokio::time::timeout(every, bell.readable()).await {
-        Err(_) => {}
-        Ok(Ok(())) if drain(bell) => {}
-        Ok(_) => *socket = None,
+async fn wait(waiter: &mut Waiter, bare: Duration) {
+    match waiter {
+        #[cfg(unix)]
+        Waiter::Unix(bell, every) => match tokio::time::timeout(*every, bell.readable()).await {
+            Err(_) => {}
+            Ok(Ok(())) if drain(bell) => {}
+            Ok(_) => *waiter = Waiter::Bare,
+        },
+        Waiter::Bare => tokio::time::sleep(bare).await,
     }
 }
 
 /// 把套接字里敲的字节读空（不看内容）：读到没有了交回 `true`，套接字出错的交回 `false`。
+#[cfg(unix)]
 fn drain(socket: &tokio::net::UnixDatagram) -> bool {
     let mut buffer = [0u8; 64];
     loop {
