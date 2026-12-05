@@ -54,7 +54,7 @@ fn outside_herdr_nothing_is_created() {
     ];
     for case in cases {
         assert!(
-            Herdr::detect(env(case), || Some("litemiyu".into())).is_none(),
+            Herdr::detect(env(case), || Some("sakana".into())).is_none(),
             "{case:?}"
         );
     }
@@ -75,9 +75,9 @@ fn reports_carry_a_rising_sequence_from_the_clock() {
             "report-agent",
             "p1",
             "--source",
-            "custom:litemiyu",
+            "custom:sakana-agent",
             "--agent",
-            "litemiyu",
+            "sakana-agent",
             "--state",
             "working"
         ]
@@ -98,7 +98,7 @@ fn reports_carry_a_rising_sequence_from_the_clock() {
 /// 状态没变不重复报；换会话带上恢复命令；`/new`（主会话没了）先退还再取回；退出时退还。照先后排着，序号一路往上。
 #[test]
 fn unchanged_states_are_skipped_and_switches_clear_and_exit_are_queued_in_order() {
-    let (mut h, rx) = queued(Some("litemiyu"));
+    let (mut h, rx) = queued(Some("sakana"));
     h.sync(State::Idle, None);
     h.sync(State::Idle, None);
     h.sync(State::Working, Some("first"));
@@ -129,7 +129,7 @@ fn unchanged_states_are_skipped_and_switches_clear_and_exit_are_queued_in_order(
         ]
     );
     fn tail(id: &str) -> [&str; 6] {
-        ["--agent-session-id", id, "--", "litemiyu", "-s", id]
+        ["--agent-session-id", id, "--", "sakana", "-s", id]
     }
     assert_eq!(reports[0].len(), 11, "还没有会话：不带会话编号");
     assert_eq!(&reports[1][11..], tail("first"));
@@ -162,12 +162,12 @@ fn without_a_command_on_path_only_the_session_is_registered() {
 fn the_resume_command_is_the_name_the_person_typed_and_must_be_on_path() {
     let dir = std::env::temp_dir().join(format!("lm-herdr-path-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(dir.join("litemiyu"), b"").unwrap();
+    std::fs::write(dir.join("sakana"), b"").unwrap();
     std::fs::write(dir.join("lm"), b"").unwrap();
     let path = dir.to_string_lossy().into_owned();
     assert_eq!(
-        resume_program(Some("litemiyu"), &path).as_deref(),
-        Some("litemiyu")
+        resume_program(Some("sakana"), &path).as_deref(),
+        Some("sakana")
     );
     assert_eq!(
         resume_program(Some("/opt/x/bin/lm"), &path).as_deref(),
@@ -175,12 +175,12 @@ fn the_resume_command_is_the_name_the_person_typed_and_must_be_on_path() {
         "写了路径的只取文件名"
     );
     assert_eq!(
-        resume_program(Some("./target/debug/litemiyu-dev"), &path),
+        resume_program(Some("./target/debug/sakana-dev"), &path),
         None,
         "PATH 上没有的不报"
     );
     assert_eq!(resume_program(None, &path), None);
-    assert_eq!(resume_program(Some("litemiyu"), ""), None);
+    assert_eq!(resume_program(Some("sakana"), ""), None);
     // 头一次要报会话时才算，算一次。
     let (mut h, rx) = queued(None);
     h.resume = Resume::Later {

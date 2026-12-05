@@ -48,7 +48,7 @@ const SAMPLES: &[&str] = &[
     "name: a\ndescription: A.\nuser-invocable: false\n",
     "name: a\ndescription: A.\ndisable-model-invocation: \"yes\"\nuser-invocable: 0\n",
     // 出厂的 skill-creator。
-    "name: skill-creator\ndescription: \"Write a new LiteMiyu skill or change one. Use when asked to make, write or improve a skill (写技能、做个技能).\"\nmetadata:\n  display_name: Write a skill\n  display_name_zh: 写技能\n  summary: Write a skill into the skills folder\n  summary_zh: 在技能文件夹里写一个技能\n",
+    "name: skill-creator\ndescription: \"Write a new sakana-agent skill or change one. Use when asked to make, write or improve a skill (写技能、做个技能).\"\nmetadata:\n  display_name: Write a skill\n  display_name_zh: 写技能\n  summary: Write a skill into the skills folder\n  summary_zh: 在技能文件夹里写一个技能\n",
     // 注释、空值、各种是非和数、空。
     "name: a # 行末注释\ndescription: a#b c # 注释\n# 整行注释\nlicense:\nx: ~\ny: null\nz: True\nw: FALSE\nv: yes\nu: 0x1F\nt: -3\ns: 1e5\nr: .inf\nq: inf\n",
     "name: 'it''s'\ndescription: 'Say: \"hi\"'\n",

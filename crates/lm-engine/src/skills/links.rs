@@ -89,7 +89,7 @@ pub(super) fn list(place: &Path, fence: &Fence) -> (Vec<Entry>, Vec<Skipped>) {
         };
         if !fence.admits(&real) {
             let why = format!(
-                "links to {} inside the LiteMiyu folders, outside the skills folders",
+                "links to {} inside the sakana-agent folders, outside the skills folders",
                 real.display()
             );
             skipped.push(Skipped { path, why });

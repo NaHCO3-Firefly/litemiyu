@@ -132,7 +132,7 @@ fn reopens(fork: bool, first: &str, kept: &str) {
     // `ask -s <子会话编号>` 一样接得上；`-c` 只认主会话。
     let run = |args: &[&str]| {
         let home = session.data().parent().expect("数据目录在临时目录里");
-        let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_litemiyu"));
+        let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_sakana"));
         command
             .args(args)
             .env_clear()

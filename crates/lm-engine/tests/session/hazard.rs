@@ -68,7 +68,7 @@ async fn wiping_out_home_or_the_data_is_refused() {
     std::fs::create_dir_all(&data).expect("建得了数据目录");
     for (target, reason) in [
         (home.home.clone(), "would delete the home directory"),
-        (data.clone(), "would delete LiteMiyu's own data"),
+        (data.clone(), "would delete sakana-agent's own data"),
     ] {
         let command = format!("rm -rf '{}'", target.display());
         let handle = ran(&home, &nowhere(&home), &command).await;
@@ -122,7 +122,7 @@ async fn wiping_out_or_moving_away_any_of_litemiyus_own_places_is_refused() {
         assert_eq!(result.status, ToolStatus::Denied, "{command}");
         let text = format!("{:?}", result.blocks);
         assert!(
-            text.contains("would delete LiteMiyu's own data, which is never allowed."),
+            text.contains("would delete sakana-agent's own data, which is never allowed."),
             "{command}：{text}"
         );
     }

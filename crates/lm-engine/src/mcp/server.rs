@@ -409,7 +409,7 @@ fn log_to(path: PathBuf) -> crate::mcp::http::Log {
 /// 我们是谁：`litemiyu` 和版本。
 fn hello() -> Hello {
     Hello {
-        name: "litemiyu".to_string(),
+        name: "sakana".to_string(),
         version: env!("CARGO_PKG_VERSION").to_string(),
     }
 }

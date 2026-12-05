@@ -183,7 +183,7 @@ fn ordered(build: &Build, root: &Path) -> Result<String, String> {
 fn plain(build: &Build, root: &Path) -> Result<String, String> {
     let dir = root.join("target/plain");
     let release = dir.join(&build.target).join("release");
-    let program = release.join("litemiyu");
+    let program = release.join("sakana");
     println!("编 {}（照 bench/macos-order.txt 排函数）", build.describe());
     let rustflags = [remap(&cargo_home()), std_remap(root)?]
         .into_iter()
@@ -236,7 +236,7 @@ fn plain(build: &Build, root: &Path) -> Result<String, String> {
     // 清单不是 cargo 看着的文件：删掉程序（连 deps 里的那一份）让它真的重链。
     forget(&release)?;
     let link = format!("link-arg=-Wl,-order_file,{}", order.display());
-    cargo_in(&["rustc"], &["--bin", "litemiyu", "--", "-C", &link])?;
+    cargo_in(&["rustc"], &["--bin", "sakana", "--", "-C", &link])?;
     tool(&["check".as_ref(), program.as_os_str(), order.as_os_str()])?;
     let status = Command::new("strip")
         .arg(&program)
@@ -257,14 +257,14 @@ fn forget(release: &Path) -> Result<(), String> {
         }
         _ => Ok(()),
     };
-    gone(&release.join("litemiyu"))?;
+    gone(&release.join("sakana"))?;
     let Ok(entries) = fs::read_dir(release.join("deps")) else {
         return Ok(());
     };
     for entry in entries.flatten() {
         let name = entry.file_name();
         let name = name.to_string_lossy();
-        if name.starts_with("litemiyu-") && !name.contains('.') {
+        if name.starts_with("sakana-") && !name.contains('.') {
             gone(&entry.path())?;
         }
     }
@@ -652,13 +652,13 @@ fn static_problems(dynamic: &str, segments: &str) -> Vec<String> {
 
 /// `litemiyu --version` 印的 `printed` 是不是正好一行 `litemiyu <version>`。
 fn version_matches(printed: &str, version: &str) -> Result<(), String> {
-    let wanted = format!("litemiyu {version}\n");
+    let wanted = format!("sakana {version}\n");
     if printed == wanted {
-        println!("litemiyu --version 印的是 {}", wanted.trim_end());
+        println!("sakana --version 印的是 {}", wanted.trim_end());
         Ok(())
     } else {
         Err(format!(
-            "litemiyu --version 该印 {:?}，印的是 {printed:?}",
+            "sakana --version 该印 {:?}，印的是 {printed:?}",
             wanted.trim_end()
         ))
     }
@@ -758,10 +758,10 @@ mod tests {
 
     #[test]
     fn the_printed_version_must_be_exactly_one_line_with_the_package_version() {
-        assert!(version_matches("litemiyu 2026.11.0\n", "2026.11.0").is_ok());
-        assert!(version_matches("litemiyu 2026.11.1\n", "2026.11.0").is_err());
-        assert!(version_matches("litemiyu 2026.11.0", "2026.11.0").is_err());
-        assert!(version_matches("litemiyu 2026.11.0\nmore\n", "2026.11.0").is_err());
+        assert!(version_matches("sakana 2026.11.0\n", "2026.11.0").is_ok());
+        assert!(version_matches("sakana 2026.11.1\n", "2026.11.0").is_err());
+        assert!(version_matches("sakana 2026.11.0", "2026.11.0").is_err());
+        assert!(version_matches("sakana 2026.11.0\nmore\n", "2026.11.0").is_err());
         assert!(version_matches("", "2026.11.0").is_err());
     }
 

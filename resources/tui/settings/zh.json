@@ -14,7 +14,7 @@
     "now": "已保存",
     "next_turn": "已保存",
     "new_session": "已保存",
-    "head_start": "重启 LiteMiyu 后生效"
+    "head_start": "重启 sakana-agent 后生效"
   },
   "failed": "保存失败：{why}",
   "broken": "config.toml 第 {line} 行第 {column} 列有语法错误：请手动修正后重新打开",
@@ -131,7 +131,7 @@
     "bad_name": "ID 格式无效",
     "no_url": "未设置地址且不在目录中",
     "none_ticked": "没有勾选供应商，未导入",
-    "clash": "LiteMiyu 中已有 {names}：",
+    "clash": "sakana-agent 中已有 {names}：",
     "clash_buttons": [
       "覆盖",
       "跳过已有的",
@@ -621,7 +621,7 @@
       "test_failed": "{name} 连接失败：{why}",
       "save_first": "请先按 s 保存新供应商再测试",
       "saved": "已保存",
-      "saved_restart": "重启 LiteMiyu 后生效",
+      "saved_restart": "重启 sakana-agent 后生效",
       "saving": "正在保存…",
       "conflict": "此项已在别处修改（当前为 {current}）：请重新打开后再保存",
       "offline": "无法读取配置",

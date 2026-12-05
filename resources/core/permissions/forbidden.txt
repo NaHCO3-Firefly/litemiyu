@@ -1,1 +1,1 @@
-"{path}" is inside LiteMiyu's own data, which no tool can read or change.
+"{path}" is inside sakana-agent's own data, which no tool can read or change.

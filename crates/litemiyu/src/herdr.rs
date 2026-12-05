@@ -16,8 +16,8 @@ use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 /// 报给 herdr 的来源、名字：herdr 照来源记序号的水位。
-const SOURCE: &str = "custom:litemiyu";
-const AGENT: &str = "litemiyu";
+const SOURCE: &str = "custom:sakana-agent";
+const AGENT: &str = "sakana-agent";
 
 /// 上报的线程的栈：它只起命令、等命令退出，用不着默认的 2 MB。
 const STACK: usize = 128 * 1024;

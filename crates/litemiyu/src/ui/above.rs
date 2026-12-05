@@ -38,8 +38,8 @@ mod tests {
             "无法继续运行"
         );
         assert_eq!(
-            head("LiteMiyu can't continue: old root"),
-            "LiteMiyu can't continue"
+            head("sakana-agent can't continue: old root"),
+            "sakana-agent can't continue"
         );
         assert_eq!(head("没有冒号的一句"), "没有冒号的一句");
     }

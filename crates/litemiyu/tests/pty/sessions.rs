@@ -205,13 +205,13 @@ fn export_writes_the_session_as_markdown_next_to_the_terminal() {
         .filter(|e| {
             e.file_name()
                 .to_string_lossy()
-                .starts_with("litemiyu-session-")
+                .starts_with("sakana-session-")
         })
         .collect();
     assert_eq!(written.len(), 1, "写了一份");
     assert_eq!(
         written[0].file_name().to_string_lossy(),
-        format!("litemiyu-session-{short}.md"),
+        format!("sakana-session-{short}.md"),
         "文件名用侧边栏那个短编号"
     );
     let text = std::fs::read_to_string(written[0].path()).expect("读得了");
@@ -239,9 +239,9 @@ fn export_still_works_after_the_program_file_is_replaced() {
     let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR"))
         .join(format!("export-replaced-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("建得了目录");
-    let program = dir.join("litemiyu");
+    let program = dir.join("sakana");
     drop(std::fs::remove_file(&program));
-    std::fs::hard_link(env!("CARGO_BIN_EXE_litemiyu"), &program).expect("链得了");
+    std::fs::hard_link(env!("CARGO_BIN_EXE_sakana"), &program).expect("链得了");
     let server = served(vec![says(&["导出的回答"])]);
     let options = Options {
         program: Some(program.clone()),
@@ -262,7 +262,7 @@ fn export_still_works_after_the_program_file_is_replaced() {
         .filter(|e| {
             e.file_name()
                 .to_string_lossy()
-                .starts_with("litemiyu-session-")
+                .starts_with("sakana-session-")
         })
         .collect();
     assert_eq!(written.len(), 1, "写了一份");
@@ -275,7 +275,7 @@ fn export_still_works_after_the_program_file_is_replaced() {
     let short: String = id.chars().skip(id.chars().count() - 8).collect();
     assert_eq!(
         written[0].file_name().to_string_lossy(),
-        format!("litemiyu-session-{short}.md"),
+        format!("sakana-session-{short}.md"),
         "文件名是会话编号最后 8 个字"
     );
     let text = std::fs::read_to_string(written[0].path()).expect("读得了");

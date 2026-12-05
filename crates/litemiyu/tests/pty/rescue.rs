@@ -370,7 +370,7 @@ fn an_address_and_model_without_a_key_go_without_authentication() {
 
 /// 不进伪终端，直接跑：进不了界面的照实说、退出码非零。
 fn refused(root: &Root, env: &[(&str, &str)]) -> (Option<i32>, String) {
-    let output = Command::new(env!("CARGO_BIN_EXE_litemiyu"))
+    let output = Command::new(env!("CARGO_BIN_EXE_sakana"))
         .arg("--rescue")
         .env_clear()
         .env("PATH", "/usr/bin:/bin")

@@ -280,7 +280,7 @@ impl Session {
             .clone()
             .map(PathBuf::into_os_string)
             .or_else(|| std::env::var_os("LITEMIYU_PTY_BIN"))
-            .unwrap_or_else(|| env!("CARGO_BIN_EXE_litemiyu").into());
+            .unwrap_or_else(|| env!("CARGO_BIN_EXE_sakana").into());
         let mut command = CommandBuilder::new(program);
         command.args(args);
         command.env_clear();
@@ -672,7 +672,7 @@ impl Drop for Session {
         let mut child = self.child.lock().expect("锁得上");
         // 已经退了的杀不了：没有要收拾的；杀了的收尸。
         if child.kill().is_ok() && child.wait().is_err() {
-            eprintln!("伪终端里的 litemiyu 收不了尸");
+            eprintln!("伪终端里的 sakana 收不了尸");
         }
     }
 }

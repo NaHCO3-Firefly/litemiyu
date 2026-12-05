@@ -117,7 +117,7 @@ fn say_on(
         ("TERM", "xterm-256color"),
         ("LITEMIYU_TEST_KEY", "sk-test"),
         ("LITEMIYU_CATALOG_UPDATE", "false"),
-        ("PROGRAM", env!("CARGO_BIN_EXE_litemiyu")),
+        ("PROGRAM", env!("CARGO_BIN_EXE_sakana")),
         ("MESSAGE", message),
     ] {
         command.env(key, value);
@@ -620,15 +620,16 @@ fn slash_commands_that_only_show_something_print_it_and_come_back() {
     let all = lines.join("\n");
     assert!(all.contains('╭') && all.contains("工作目录"), "{all}");
     assert!(plain_bottom(&lines), "{all}");
-    // 只在全屏界面里有用的说明一句；`/files`、`/jump` 要在全屏界面里看，告诉人先用 `/tui` 打开；`/loop` 还没有做。
-    for (command, says) in [
-        ("/exit", "在 shell 里不起作用"),
-        ("/quit", "在 shell 里不起作用"),
-        ("/files", "/tui"),
-        ("/jump", "/tui"),
-        ("/loop 5m 看看", "全屏界面"),
+    // 只在全屏界面里有用的说明一句；`/files`、`/jump` 要在全屏界面里看，告诉人先用 `/tui` 打开；`/loop` 在留不下来时也提示进全屏。
+    let long = terminal(&"l".repeat(50));
+    for (command, tok, says) in [
+        ("/exit", token.as_str(), "在 shell 里不起作用"),
+        ("/quit", token.as_str(), "在 shell 里不起作用"),
+        ("/files", token.as_str(), "/tui"),
+        ("/jump", token.as_str(), "/tui"),
+        ("/loop 5m 看看", long.as_str(), "全屏界面"),
     ] {
-        let said = say(&home, &home.work, (command, &token, None), &[], nothing);
+        let said = say(&home, &home.work, (command, tok, None), &[], nothing);
         assert_eq!(said.code, Some(0), "{command}：{:?}", said.shown);
         let all = said.lines(120).join("\n");
         assert!(all.contains(says), "{command}：{all}");
@@ -914,7 +915,7 @@ fn slash_tui_and_config_open_the_full_screen_interface_and_come_back() {
         &[],
         |keys, shown| {
             until("问了要不要配", || {
-                shown().contains("litemiyu shellhook uninstall")
+                shown().contains("sakana shellhook uninstall")
             });
             keys.write_all(b"n").expect("敲得进");
             keys.flush().expect("敲得进");
@@ -1006,7 +1007,7 @@ impl Shell {
             ("PS1", ""),
             ("LITEMIYU_TEST_KEY", "sk-test"),
             ("LITEMIYU_CATALOG_UPDATE", "false"),
-            ("PROGRAM", env!("CARGO_BIN_EXE_litemiyu")),
+            ("PROGRAM", env!("CARGO_BIN_EXE_sakana")),
         ] {
             command.env(key, value);
         }
@@ -1351,7 +1352,7 @@ fn doctor_checks_each_thing_and_fails_when_something_is_wrong() {
     assert!(!out.stdout.contains("模型：已配置"), "{out:?}");
     for told in [
         "当前使用的 zsh 没有安装 shell 集成",
-        "litemiyu shellhook install --shell zsh",
+        "sakana shellhook install --shell zsh",
         "没有可用的模型",
     ] {
         assert!(out.stderr.contains(told), "{told}：{out:?}");
@@ -1409,7 +1410,7 @@ fn closing_the_terminal_while_a_picker_is_open_ends_the_session_process() {
         ("TERM", "xterm-256color"),
         ("LITEMIYU_TEST_KEY", "sk-test"),
         ("LITEMIYU_CATALOG_UPDATE", "false"),
-        ("PROGRAM", env!("CARGO_BIN_EXE_litemiyu")),
+        ("PROGRAM", env!("CARGO_BIN_EXE_sakana")),
     ] {
         command.env(key, value);
     }
@@ -1710,7 +1711,7 @@ const ASKED: [&str; 4] = [
     "命令输入错误",
     "您的终端集成了 AI 助手，但是尚未配置可用的供应商，配置好后可以在终端直接打字和 AI 对话，是否要配置？",
     "Enter 键进入配置引导，任意键取消。",
-    "如果要移除终端集成，可运行命令：litemiyu shellhook uninstall",
+    "如果要移除终端集成，可运行命令：sakana shellhook uninstall",
 ];
 
 #[test]

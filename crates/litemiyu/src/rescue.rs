@@ -131,6 +131,9 @@ pub fn prepare(
     let current = Env {
         litemiyu_home: os("LITEMIYU_HOME"),
         home: os("HOME"),
+        userprofile: os("USERPROFILE"),
+        appdata: os("APPDATA"),
+        localappdata: os("LOCALAPPDATA"),
         xdg_config_home: os("XDG_CONFIG_HOME"),
         xdg_data_home: os("XDG_DATA_HOME"),
         xdg_cache_home: os("XDG_CACHE_HOME"),

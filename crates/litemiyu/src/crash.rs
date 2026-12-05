@@ -41,8 +41,7 @@ fn append(path: &Path, text: &str) -> io::Result<()> {
 /// 一次崩溃写成的一段：时刻和版本一行，报错连位置，末尾空一行隔开下一次。
 fn entry(time: &str, message: &str) -> String {
     format!(
-        "── {time} {} {}\n{message}\n\n",
-        env!("CARGO_PKG_NAME"),
+        "── {time} sakana {}\n{message}\n\n",
         env!("CARGO_PKG_VERSION")
     )
 }
@@ -57,7 +56,7 @@ mod tests {
             "2026-09-30 03:10:00",
             "panicked at src/ui/menu.rs:40:9:\nrange end index 1 out of range for slice of length 0",
         );
-        assert!(text.starts_with("── 2026-09-30 03:10:00 litemiyu "));
+        assert!(text.starts_with("── 2026-09-30 03:10:00 sakana "));
         assert!(text.contains("range end index 1") && text.contains("src/ui/menu.rs:40:9"));
         assert!(text.ends_with("\n\n"), "和下一次之间空一行");
     }
@@ -110,13 +109,13 @@ mod tests {
             err.contains("LM-1 验崩溃的口子"),
             "终端里照旧打出报错：{err}"
         );
-        assert!(err.contains("litemiyu: crash recorded in"), "{err}");
+        assert!(err.contains("sakana: crash recorded in"), "{err}");
         let log = std::fs::read_to_string(home.join("state").join(super::FILE)).expect("记下了");
         std::fs::remove_dir_all(&home).expect("删得掉");
         let mut lines = log.lines();
         assert!(
             lines.next().is_some_and(|l| l.starts_with("── ")
-                && l.ends_with(concat!(" litemiyu ", env!("CARGO_PKG_VERSION")))),
+                && l.ends_with(concat!(" sakana ", env!("CARGO_PKG_VERSION")))),
             "{log}"
         );
         assert!(

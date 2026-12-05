@@ -50,7 +50,7 @@ fn dismiss(control: &mut UnixStream, code: u8) {
 }
 
 /// 移除 shell 集成的那条命令（写进没配供应商时问的那几行里）。
-const UNINSTALL: &str = "litemiyu shellhook uninstall";
+const UNINSTALL: &str = "sakana shellhook uninstall";
 
 /// 没有模型的退出码（同 `ask`）。
 const NO_MODEL: u8 = 5;

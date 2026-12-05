@@ -24,7 +24,7 @@ fn control_sequences_in_the_answer_do_not_reach_the_terminal() {
             pixel_height: 0,
         })
         .expect("开得了伪终端");
-    let mut command = CommandBuilder::new(env!("CARGO_BIN_EXE_litemiyu"));
+    let mut command = CommandBuilder::new(env!("CARGO_BIN_EXE_sakana"));
     command.args(["ask", "说一句"]);
     command.env_clear();
     command.cwd(&home.work);

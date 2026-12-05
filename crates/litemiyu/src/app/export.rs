@@ -51,7 +51,7 @@ fn free_name(dir: &Path, session: &str, taken: impl Fn(&Path) -> bool) -> PathBu
         } else {
             format!("-{n}")
         };
-        let path = dir.join(format!("litemiyu-session-{short}{tail}.md"));
+        let path = dir.join(format!("sakana-session-{short}{tail}.md"));
         if !taken(&path) {
             return path;
         }
@@ -66,11 +66,11 @@ mod tests {
         let dir = std::path::Path::new("/w");
         let id = "0192f3a0-1111-7abc-8def-0000aaaaaaaa";
         let first = super::free_name(dir, id, |_| false);
-        assert_eq!(first, dir.join("litemiyu-session-aaaaaaaa.md"));
-        let taken = |p: &std::path::Path| !p.ends_with("litemiyu-session-aaaaaaaa-3.md");
+        assert_eq!(first, dir.join("sakana-session-aaaaaaaa.md"));
+        let taken = |p: &std::path::Path| !p.ends_with("sakana-session-aaaaaaaa-3.md");
         assert_eq!(
             super::free_name(dir, id, taken),
-            dir.join("litemiyu-session-aaaaaaaa-3.md")
+            dir.join("sakana-session-aaaaaaaa-3.md")
         );
     }
 }

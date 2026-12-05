@@ -8,7 +8,7 @@ use lm_engine::mcp::{Client, Era, Failed, Hello, Waits};
 /// 我们是谁。
 pub fn hello() -> Hello {
     Hello {
-        name: "litemiyu".to_string(),
+        name: "sakana".to_string(),
         version: "0.0.0".to_string(),
     }
 }

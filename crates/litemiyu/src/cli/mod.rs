@@ -44,7 +44,7 @@ const ROOT_OPTS: &[Opt] = &[
 
 /// 整张表。
 pub static ROOT: Cmd = Cmd {
-    name: "litemiyu",
+    name: "sakana",
     usage: "u.root",
     summary: "s.root",
     about: "a.root",
@@ -113,7 +113,7 @@ pub fn start() -> Start {
             Ok(arg) => args.push(arg),
             Err(_) => {
                 let words = Words::current();
-                return Start::Done(misuse::tell(&words, "litemiyu", &Misuse::NotUtf8));
+                return Start::Done(misuse::tell(&words, "sakana", &Misuse::NotUtf8));
             }
         }
     }
@@ -130,9 +130,7 @@ pub fn start() -> Start {
         Some(first) if !first.starts_with('-') => {
             let words = Words::current();
             match ROOT.sub(first) {
-                Some(cmd) => {
-                    Start::Done(run(cmd, &format!("litemiyu {first}"), &args[1..], &words))
-                }
+                Some(cmd) => Start::Done(run(cmd, &format!("sakana {first}"), &args[1..], &words)),
                 None => {
                     // `acp` 是给编辑器起的，不是给人敲的：敲错的词不往它上面猜（删掉了的 `mcp` 离它只差一个字）。
                     let names = ROOT.subs.iter().map(|cmd| cmd.name);
@@ -172,14 +170,14 @@ fn config(args: &[String]) -> Start {
     let words = Words::current();
     let parsed = match parse::read(&CONFIG, args) {
         Ok(parsed) => parsed,
-        Err(bad) => return Start::Done(misuse::tell(&words, "litemiyu config", &bad)),
+        Err(bad) => return Start::Done(misuse::tell(&words, "sakana config", &bad)),
     };
     if parsed.has("help") {
-        return Start::Done(print(&help::page(&words, "litemiyu config", &CONFIG)));
+        return Start::Done(print(&help::page(&words, "sakana config", &CONFIG)));
     }
     if let Some(word) = parsed.words.first() {
         let bad = Misuse::Unexpected(word.clone());
-        return Start::Done(misuse::tell(&words, "litemiyu config", &bad));
+        return Start::Done(misuse::tell(&words, "sakana config", &bad));
     }
     // 只写了 `--` 的：照只写 `config`。
     Start::Fullscreen(Fullscreen {
@@ -192,12 +190,12 @@ fn config(args: &[String]) -> Start {
 fn help_command(names: &[String]) -> ExitCode {
     let words = Words::current();
     let mut cmd = &ROOT;
-    let mut path = "litemiyu".to_string();
+    let mut path = "sakana".to_string();
     for name in names {
         let Some(sub) = cmd.sub(name) else {
             let near = nearest(name, cmd.subs.iter().map(|cmd| cmd.name));
             return match cmd.name {
-                "litemiyu" => misuse::unknown_command(&words, name, near),
+                "sakana" => misuse::unknown_command(&words, name, near),
                 _ => misuse::tell(
                     &words,
                     &path,
@@ -216,18 +214,18 @@ fn help_command(names: &[String]) -> ExitCode {
 fn fullscreen(args: &[String]) -> Start {
     let parsed = match parse::read(&ROOT, args) {
         Ok(parsed) => parsed,
-        Err(bad) => return Start::Done(misuse::tell(&Words::current(), "litemiyu", &bad)),
+        Err(bad) => return Start::Done(misuse::tell(&Words::current(), "sakana", &bad)),
     };
     // `--version` 照旧在读配置以前：整行读得了才算（`--version --nope` 照不认识报）。
     if parsed.has("version") && parsed.words.is_empty() {
-        return Start::Done(print(&format!("litemiyu {}\n", env!("CARGO_PKG_VERSION"))));
+        return Start::Done(print(&format!("sakana {}\n", env!("CARGO_PKG_VERSION"))));
     }
     if let Some(word) = parsed.words.first() {
         // 应急模式不写盘，没有配置界面（`config` 只认排头的那一个，写在 `--rescue` 后面的走到这里）：照实说，不说成「未知命令
         // 'config'，是不是 'config'」。退出码照参数不对的。
         if word == "config" && parsed.has("rescue") {
             let words = Words::current();
-            let hint = words.say("see_help", &[("command", "litemiyu")]);
+            let hint = words.say("see_help", &[("command", "sakana")]);
             words.error(words.get("rescue_no_config"), Some(&hint));
             return Start::Done(ExitCode::from(misuse::USAGE));
         }
@@ -235,7 +233,7 @@ fn fullscreen(args: &[String]) -> Start {
         return Start::Done(misuse::unknown_command(&Words::current(), word, near));
     }
     if parsed.has("help") {
-        return Start::Done(print(&help::page(&Words::current(), "litemiyu", &ROOT)));
+        return Start::Done(print(&help::page(&Words::current(), "sakana", &ROOT)));
     }
     let groups: &[&[&str]] = &[
         &["session", "continue"],
@@ -248,7 +246,7 @@ fn fullscreen(args: &[String]) -> Start {
         .and_then(|()| preset(&parsed));
     let preset = match checked {
         Ok(preset) => preset,
-        Err(bad) => return Start::Done(misuse::tell(&Words::current(), "litemiyu", &bad)),
+        Err(bad) => return Start::Done(misuse::tell(&Words::current(), "sakana", &bad)),
     };
     let open = match pick_session(&parsed) {
         Ok(open) => open,

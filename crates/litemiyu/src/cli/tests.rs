@@ -22,7 +22,7 @@ fn every() -> Vec<(String, &'static Cmd)> {
         }
     }
     let mut all = Vec::new();
-    walk("litemiyu".to_string(), &ROOT, &mut all);
+    walk("sakana".to_string(), &ROOT, &mut all);
     all
 }
 

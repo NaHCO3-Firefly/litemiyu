@@ -74,7 +74,7 @@ pub fn on_panic(info: &PanicHookInfo<'_>, report: &(dyn Fn(&PanicHookInfo<'_>) +
     let kept = crate::crash::record(info);
     report(info);
     if let Some(path) = kept {
-        eprintln!("litemiyu: crash recorded in {}", path.display());
+        eprintln!("sakana: crash recorded in {}", path.display());
     }
 }
 
@@ -114,7 +114,7 @@ pub fn edit(
     keys.pause();
     let mut out = io::stdout();
     if let Err(error) = crate::pointer::reset(&mut out) {
-        eprintln!("litemiyu: pointer not restored: {error}");
+        eprintln!("sakana: pointer not restored: {error}");
     }
     // 像素坐标关掉（Miyu 终端 `main.rs` 的 `leave`）。
     crate::pixel_mouse::PixelMouse::default().reset(&mut out)?;
@@ -151,14 +151,14 @@ fn restore() {
     let mut out = io::stdout();
     // 鼠标指针变过手的，还原成终端默认的样子。
     if let Err(error) = crate::pointer::reset(&mut out) {
-        eprintln!("litemiyu: pointer not restored: {error}");
+        eprintln!("sakana: pointer not restored: {error}");
     }
     // 拖滚动条时开的像素坐标关掉（Miyu 终端 `main.rs` 的 `leave`）。
     if let Err(error) = crate::pixel_mouse::PixelMouse::default().reset(&mut out) {
-        eprintln!("litemiyu: pixel mouse not left: {error}");
+        eprintln!("sakana: pixel mouse not left: {error}");
     }
     if let Err(error) = pop_keyboard(&mut out) {
-        eprintln!("litemiyu: keyboard protocol not left: {error}");
+        eprintln!("sakana: keyboard protocol not left: {error}");
     }
     if let Err(error) = execute!(
         out,
@@ -168,12 +168,12 @@ fn restore() {
         cursor::Show
     ) {
         // 备用屏没退出来，这一行人多半看不到，但错误不吞。
-        eprintln!("litemiyu: terminal not restored: {error}");
+        eprintln!("sakana: terminal not restored: {error}");
     }
     if let Err(error) = terminal::disable_raw_mode() {
-        eprintln!("litemiyu: raw mode not left: {error}");
+        eprintln!("sakana: raw mode not left: {error}");
     }
     if let Err(error) = out.flush() {
-        eprintln!("litemiyu: terminal not flushed: {error}");
+        eprintln!("sakana: terminal not flushed: {error}");
     }
 }

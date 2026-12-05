@@ -199,7 +199,10 @@ fn two_providers_and_their_keys_come_over_but_no_pool_nor_a_pool_chat_and_miyu_i
     assert!(
         !config.contains(FAKE) && !config.contains("price_multiplier") && !config.contains("theme")
     );
-    assert!(secrets.contains(FAKE), "key 进了 LiteMiyu 自己的密钥文件");
+    assert!(
+        secrets.contains(FAKE),
+        "key 进了 sakana-agent 自己的密钥文件"
+    );
     let journal = std::fs::read_to_string(scratch.paths().journal()).unwrap_or_default();
     assert!(!journal.contains(FAKE), "改动的记录里没有明文：{journal}");
     assert_eq!(
@@ -230,7 +233,7 @@ fn the_same_name_asks_and_overwrite_or_skip_does_what_it_says() {
             target: Target::ImportClash(_),
         }) => {
             assert!(
-                choose.title.contains("LiteMiyu 中已有 relay"),
+                choose.title.contains("sakana-agent 中已有 relay"),
                 "{}",
                 choose.title
             );

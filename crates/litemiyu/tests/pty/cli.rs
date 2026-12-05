@@ -186,7 +186,7 @@ impl Home {
 
     /// 起程序的命令：环境清空，只给数据目录、家目录、假 key、`PATH`、语言；在工作目录里跑。
     pub fn command(&self, args: &[&str]) -> Command {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_litemiyu"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_sakana"));
         command
             .args(args)
             .env_clear()

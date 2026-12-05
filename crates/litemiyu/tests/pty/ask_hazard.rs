@@ -119,7 +119,7 @@ fn a_terminal_on_stdin_is_not_asked_either() {
             pixel_height: 0,
         })
         .expect("开得了伪终端");
-    let mut command = CommandBuilder::new(env!("CARGO_BIN_EXE_litemiyu"));
+    let mut command = CommandBuilder::new(env!("CARGO_BIN_EXE_sakana"));
     command.args(["ask", "推上去"]);
     command.env_clear();
     command.cwd(&home.work);

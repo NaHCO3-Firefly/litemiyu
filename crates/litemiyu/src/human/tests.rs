@@ -137,7 +137,7 @@ fn sayings_about_the_program_itself_call_it_litemiyu() {
             let text = human
                 .say(&said(key, &[("path", "/x")]))
                 .unwrap_or_else(|| panic!("{language} 有 {key}"));
-            assert!(text.contains("LiteMiyu"), "{language} {key}：{text}");
+            assert!(text.contains("sakana-agent"), "{language} {key}：{text}");
         }
     }
 }

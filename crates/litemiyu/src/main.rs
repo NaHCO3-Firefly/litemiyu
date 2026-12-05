@@ -90,7 +90,7 @@ fn main() -> ExitCode {
     match run() {
         Ok(code) => code,
         Err(error) => {
-            eprintln!("litemiyu: {error}");
+            eprintln!("sakana: {error}");
             ExitCode::FAILURE
         }
     }

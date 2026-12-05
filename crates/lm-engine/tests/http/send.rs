@@ -115,7 +115,7 @@ async fn the_request_is_what_the_driver_encoded() {
     assert!(
         request
             .header("user-agent")
-            .is_some_and(|agent| agent.starts_with("litemiyu/"))
+            .is_some_and(|agent| agent.starts_with("sakana/"))
     );
     assert_eq!(request.header("x-title"), Some("miyu"));
     assert_eq!(request.body, BODY);

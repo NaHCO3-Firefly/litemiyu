@@ -70,7 +70,7 @@ async fn a_skill_is_listed_and_she_reads_it() {
         .join("skill-creator")
         .join("SKILL.md");
     assert!(
-        system.contains("- skill-creator: Write a new LiteMiyu skill or change one."),
+        system.contains("- skill-creator: Write a new sakana-agent skill or change one."),
         "自带的也列：{system}"
     );
     assert!(creator.is_file(), "自带的写进了缓存目录");

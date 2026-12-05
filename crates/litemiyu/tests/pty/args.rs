@@ -34,7 +34,7 @@ impl Root {
 
     /// 照 `args` 跑一次：环境清空，只给 `PATH`、`LANG` 和一个不存在的家目录。
     fn run(&self, args: &[&str]) -> Output {
-        Command::new(env!("CARGO_BIN_EXE_litemiyu"))
+        Command::new(env!("CARGO_BIN_EXE_sakana"))
             .args(args)
             .env_clear()
             .env("PATH", "/usr/bin:/bin")
@@ -61,7 +61,7 @@ fn version_prints_one_line_without_a_terminal_or_a_home() {
         assert_eq!(output.status.code(), Some(0), "{flag}");
         assert_eq!(
             String::from_utf8_lossy(&output.stdout),
-            concat!("litemiyu ", env!("CARGO_PKG_VERSION"), "\n"),
+            concat!("sakana ", env!("CARGO_PKG_VERSION"), "\n"),
             "{flag}"
         );
         assert!(
@@ -73,7 +73,7 @@ fn version_prints_one_line_without_a_terminal_or_a_home() {
     // 和别的认得的参数一起给也照样只印版本。
     let output = root.run(&["--bare", "--version"]);
     assert_eq!(output.status.code(), Some(0));
-    assert!(String::from_utf8_lossy(&output.stdout).starts_with("litemiyu "));
+    assert!(String::from_utf8_lossy(&output.stdout).starts_with("sakana "));
     assert_eq!(root.tree(), before, "家目录、数据目录一个都没建");
 }
 
@@ -90,7 +90,7 @@ fn unknown_arguments_say_so_with_the_usage_and_exit_2() {
         let output = root.run(&[arg]);
         let said = String::from_utf8_lossy(&output.stderr);
         assert_eq!(output.status.code(), Some(2), "{arg}：{said}");
-        assert!(said.starts_with("litemiyu: "), "{said}");
+        assert!(said.starts_with("sakana: "), "{said}");
         assert!(said.contains(said_what), "{said}");
         assert!(said.contains("提示："), "说了怎么办：{said}");
         assert!(output.stdout.is_empty(), "{arg}");
@@ -127,7 +127,7 @@ fn removed_subcommands_are_unknown_commands() {
             assert_eq!(output.status.code(), Some(2), "{args:?}：{said}");
             assert_eq!(
                 said,
-                format!("litemiyu: 未知命令 '{name}'\n提示：运行 'litemiyu --help' 查看用法\n"),
+                format!("sakana: 未知命令 '{name}'\n提示：运行 'sakana --help' 查看用法\n"),
                 "{args:?}"
             );
             assert!(output.stdout.is_empty(), "{args:?}");
@@ -148,7 +148,7 @@ fn config_takes_only_help() {
         let output = root.run(&["config", flag]);
         let said = String::from_utf8_lossy(&output.stdout);
         assert_eq!(output.status.code(), Some(0), "{flag}");
-        assert!(said.starts_with("用法：litemiyu config"), "{said}");
+        assert!(said.starts_with("用法：sakana config"), "{said}");
     }
     for args in [
         &["config", "get"][..],
@@ -158,7 +158,7 @@ fn config_takes_only_help() {
         let output = root.run(args);
         let said = String::from_utf8_lossy(&output.stderr);
         assert_eq!(output.status.code(), Some(2), "{args:?}：{said}");
-        assert!(said.starts_with("litemiyu: "), "{said}");
+        assert!(said.starts_with("sakana: "), "{said}");
         assert!(said.contains("提示："), "{said}");
         assert!(output.stdout.is_empty(), "{args:?}");
     }
@@ -177,7 +177,7 @@ fn rescue_config_says_there_is_no_settings_screen() {
         let output = root.run(args);
         let said = String::from_utf8_lossy(&output.stderr);
         assert_eq!(output.status.code(), Some(2), "{said}");
-        assert!(said.starts_with("litemiyu: "), "{said}");
+        assert!(said.starts_with("sakana: "), "{said}");
         assert!(
             said.contains("应急模式下不能打开配置界面（应急模式不保存到磁盘）"),
             "{said}"

@@ -18,7 +18,7 @@
   "copied": "Copied {count} character(s)",
   "copy_failed": "Couldn't copy: {reason}",
   "nothing_to_copy": "No reply to copy yet",
-  "core_failed": "LiteMiyu can't continue: {reason}",
+  "core_failed": "sakana-agent can't continue: {reason}",
   "loop_stopped": "Loops and scheduled continuations stopped when the window was closed. Run /loop to start a loop again",
   "loop_held": "Loop waiting on undo",
   "woke_loop": "Loop",
@@ -78,7 +78,7 @@
     "signal": "Signal {signal} · {elapsed}",
     "timed_out": "Timed out (120s)",
     "interrupted": "Interrupted",
-    "aborted": "LiteMiyu exited before the command finished"
+    "aborted": "sakana-agent exited before the command finished"
   },
   "summary": {
     "ran": [
@@ -230,7 +230,7 @@
       "no such session": "The session no longer exists",
       "session stopped": "The session has stopped",
       "the session stopped": "The session has stopped",
-      "engine not ready": "LiteMiyu isn't ready yet. Try again in a moment",
+      "engine not ready": "sakana-agent isn't ready yet. Try again in a moment",
       "fell behind the session": "The interface fell behind the session. Reopen the session",
       "no session log": "The session log doesn't exist",
       "the session log has no session.created": "The session log is missing its first record",
@@ -715,7 +715,7 @@
     "killed": "(failed · signal {signal})",
     "stopped": "(stopped)",
     "undone": "(stopped by undo)",
-    "restarted": "(stopped when LiteMiyu last exited)",
+    "restarted": "(stopped when sakana-agent last exited)",
     "timed_out": " (stopped: time limit)",
     "too_large": " (stopped: output too large)",
     "too_chatty": " (stopped: output too frequent)",
@@ -726,7 +726,7 @@
     "agent_note": "Background task done · {title} · {elapsed}",
     "agent_stopped_note": "Background task stopped · {title}{why}",
     "why_undone": " · stopped by undo",
-    "why_restarted": " · stopped when LiteMiyu last exited",
+    "why_restarted": " · stopped when sakana-agent last exited",
     "why_timed_out": " · stopped: time limit",
     "why_too_large": " · stopped: output too large",
     "why_too_chatty": " · stopped: output too frequent",
@@ -750,19 +750,19 @@
     "config_unreadable": "Couldn't read the config ({why}); using the provider from the environment and the command line",
     "no_key": "No key given ({name}); requests go without authentication",
     "unavailable": "Not available in rescue mode: nothing is saved to disk",
-    "missing": "litemiyu --rescue: no usable model; missing {missing}.",
+    "missing": "sakana --rescue: no usable model; missing {missing}.",
     "missing_sep": ", ",
     "missing_config": "The config couldn't be read either: {why}",
-    "bad": "litemiyu --rescue: {name} is not valid.",
+    "bad": "sakana --rescue: {name} is not valid.",
     "help": [
-      "Usage: litemiyu [config] [--preset <preset> | --bare]\n                [--rescue [--base-url <url>] [--model <name>] [--api <api>]]\n                | --version | --help",
+      "Usage: sakana [config] [--preset <preset> | --bare]\n                [--rescue [--base-url <url>] [--model <name>] [--api <api>]]\n                | --version | --help",
       "",
-      "  litemiyu            start a conversation (default preset)",
-      "  litemiyu config     open the settings",
-      "  litemiyu --preset <preset>\n                      first session with this preset; the default stays",
-      "  litemiyu --bare     first session with the No features preset: no tools,\n                      no context",
-      "  litemiyu --rescue   rescue mode: nothing is saved to disk (no session log,\n                      config or input history), only the file, command,\n                      scheduling and question tools; the session is not kept\n                      after closing",
-      "  litemiyu --version  print the version and exit (also -V)",
+      "  sakana              start a conversation (default preset)",
+      "  sakana config       open the settings",
+      "  sakana --preset <preset>\n                      first session with this preset; the default stays",
+      "  sakana --bare       first session with the No features preset: no tools,\n                      no context",
+      "  sakana --rescue     rescue mode: nothing is saved to disk (no session log,\n                      config or input history), only the file, command,\n                      scheduling and question tools; the session is not kept\n                      after closing",
+      "  sakana --version    print the version and exit (also -V)",
       "",
       "Rescue provider (command-line options override the environment, and both\noverride the config; with none given, models.chat from the config is used):",
       "  LITEMIYU_RESCUE_BASE_URL  --base-url <url>   provider address; the driver adds\n                            the path (e.g. https://api.deepseek.com/v1)",
@@ -770,7 +770,7 @@
       "  LITEMIYU_RESCUE_API       --api <api>        openai-chat (default), anthropic,\n                                               openai-responses",
       "  LITEMIYU_RESCUE_API_KEY   (environment only) key; without it requests carry\n                                               no authentication",
       "",
-      "Example: LITEMIYU_RESCUE_API_KEY=sk-… litemiyu --rescue \\\n        --base-url https://api.deepseek.com/v1 --model deepseek-chat"
+      "Example: LITEMIYU_RESCUE_API_KEY=sk-… sakana --rescue \\\n        --base-url https://api.deepseek.com/v1 --model deepseek-chat"
     ]
   }
 }

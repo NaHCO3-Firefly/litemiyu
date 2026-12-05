@@ -1,1 +1,1 @@
-You run in LiteMiyu {version}.
+You run in sakana-agent {version}.

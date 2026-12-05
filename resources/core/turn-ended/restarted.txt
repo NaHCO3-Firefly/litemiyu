@@ -1,1 +1,1 @@
-<turn-ended reason="restarted">A planned restart of LiteMiyu stopped this turn.</turn-ended>
+<turn-ended reason="restarted">A planned restart of sakana-agent stopped this turn.</turn-ended>

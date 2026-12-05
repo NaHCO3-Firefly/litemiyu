@@ -78,7 +78,7 @@
     "signal": "信号 {signal} · {elapsed}",
     "timed_out": "超时（120s）",
     "interrupted": "已中断",
-    "aborted": "LiteMiyu 已退出，命令没有执行完"
+    "aborted": "sakana-agent 已退出，命令没有执行完"
   },
   "summary": {
     "ran": [
@@ -230,7 +230,7 @@
       "no such session": "会话不存在",
       "session stopped": "会话已停止",
       "the session stopped": "会话已停止",
-      "engine not ready": "LiteMiyu 还没有准备好，请稍后重试",
+      "engine not ready": "sakana-agent 还没有准备好，请稍后重试",
       "fell behind the session": "界面没有跟上会话的更新，请重新打开会话",
       "no session log": "会话日志不存在",
       "the session log has no session.created": "会话日志缺少开头的记录",
@@ -750,19 +750,19 @@
     "config_unreadable": "无法读取配置（{why}），已使用环境变量和命令行提供的供应商",
     "no_key": "未提供密钥（{name}），请求不带认证",
     "unavailable": "应急模式下不可用：不保存任何内容到磁盘",
-    "missing": "litemiyu --rescue：没有可用的模型，缺少 {missing}。",
+    "missing": "sakana --rescue：没有可用的模型，缺少 {missing}。",
     "missing_sep": "、",
     "missing_config": "配置也无法读取：{why}",
-    "bad": "litemiyu --rescue：{name} 的值无效。",
+    "bad": "sakana --rescue：{name} 的值无效。",
     "help": [
-      "用法：litemiyu [config] [--preset <预设名> | --bare]\n                [--rescue [--base-url <地址>] [--model <名字>] [--api <接口>]]\n                | --version | --help",
+      "用法：sakana [config] [--preset <预设名> | --bare]\n                [--rescue [--base-url <地址>] [--model <名字>] [--api <接口>]]\n                | --version | --help",
       "",
-      "  litemiyu            打开对话（使用默认预设）",
-      "  litemiyu config     打开配置界面",
-      "  litemiyu --preset <预设名>\n                      第一个会话使用指定的预设，不修改默认预设",
-      "  litemiyu --bare     第一个会话使用「无功能」预设：不提供工具，不注入任何内容",
-      "  litemiyu --rescue   应急模式：不保存任何内容到磁盘（包括会话日志、配置、\n                      输入历史），只提供文件、命令、定时触发和提问工具；\n                      关闭后会话不保留",
-      "  litemiyu --version  显示版本后退出（也可以写 -V）",
+      "  sakana              打开对话（使用默认预设）",
+      "  sakana config       打开配置界面",
+      "  sakana --preset <预设名>\n                      第一个会话使用指定的预设，不修改默认预设",
+      "  sakana --bare       第一个会话使用「无功能」预设：不提供工具，不注入任何内容",
+      "  sakana --rescue     应急模式：不保存任何内容到磁盘（包括会话日志、配置、\n                      输入历史），只提供文件、命令、定时触发和提问工具；\n                      关闭后会话不保留",
+      "  sakana --version    显示版本后退出（也可以写 -V）",
       "",
       "应急模式的供应商（命令行选项覆盖环境变量，两者都覆盖配置；\n都未提供时使用配置中的 models.chat）：",
       "  LITEMIYU_RESCUE_BASE_URL  --base-url <地址>  供应商的地址，路径由驱动补在后面\n                            （例如 https://api.deepseek.com/v1）",
@@ -770,7 +770,7 @@
       "  LITEMIYU_RESCUE_API       --api <接口>       openai-chat（默认）、anthropic、\n                                               openai-responses",
       "  LITEMIYU_RESCUE_API_KEY   （仅环境变量）     密钥；未提供时请求不带认证",
       "",
-      "例如：LITEMIYU_RESCUE_API_KEY=sk-… litemiyu --rescue \\\n        --base-url https://api.deepseek.com/v1 --model deepseek-chat"
+      "例如：LITEMIYU_RESCUE_API_KEY=sk-… sakana --rescue \\\n        --base-url https://api.deepseek.com/v1 --model deepseek-chat"
     ]
   }
 }

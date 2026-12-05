@@ -190,7 +190,7 @@ fn litemiyu_config_changes_one_item_keeps_the_rest_and_esc_quits() {
     session.press(DOWN);
     session.press(DOWN);
     session.press_enter();
-    session.wait_for("重启 LiteMiyu 后生效", "存成了：界面语言要重启才换");
+    session.wait_for("重启 sakana-agent 后生效", "存成了：界面语言要重启才换");
     let after = std::fs::read_to_string(config_dir(&session).join("config.toml")).unwrap();
     assert!(after.starts_with(before), "原来的一个字节没动：\n{after}");
     assert_eq!(

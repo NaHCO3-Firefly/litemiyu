@@ -175,7 +175,7 @@ fn identical_texts_share_one_section_in_a_stable_order() {
         .expect("b、c 一段");
     assert!(a < b);
     assert_eq!(got.matches("shared text").count(), 1);
-    assert!(got.starts_with("Third-party software included in LiteMiyu"));
+    assert!(got.starts_with("Third-party software included in sakana-agent"));
     assert!(
         got.contains("\nBuilds covered: t.\n"),
         "写着算的是哪几个目标"

@@ -10,7 +10,7 @@ use crate::mcp::{Client, Era, Failed, Hello, Waits};
 
 fn hello() -> Hello {
     Hello {
-        name: "litemiyu".to_string(),
+        name: "sakana".to_string(),
         version: "0".to_string(),
     }
 }

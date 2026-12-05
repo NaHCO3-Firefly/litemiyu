@@ -34,7 +34,7 @@ pub fn start(config: &Config, args: Args) -> Result<Option<Started>, ExitCode> {
         return Ok(None);
     }
     let words = config.rescue_words().map_err(|error| {
-        eprintln!("litemiyu: {error}");
+        eprintln!("sakana: {error}");
         ExitCode::FAILURE
     })?;
     match prepare(&args, |name| std::env::var(name).ok()) {

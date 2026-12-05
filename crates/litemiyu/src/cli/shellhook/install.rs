@@ -86,7 +86,7 @@ pub fn on_path(program: &Path, path: Option<&std::ffi::OsStr>) -> Option<PathBuf
 /// 装进去的那一段。
 pub fn block(shell: Shell, program: &Path) -> String {
     let p = shell.quote(program);
-    let note = "# 由 `litemiyu shellhook install` 写入，用 `litemiyu shellhook uninstall` 移除";
+    let note = "# 由 `sakana shellhook install` 写入，用 `sakana shellhook uninstall` 移除";
     let name = shell.name();
     match shell {
         Shell::Fish => format!(

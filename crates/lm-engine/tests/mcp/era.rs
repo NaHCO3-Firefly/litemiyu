@@ -23,7 +23,7 @@ async fn a_modern_server_answers_the_probe_and_every_request_carries_its_version
     assert_eq!(version(&received[1]), Some("2026-07-28"));
     assert_eq!(
         received[1]["params"]["_meta"]["io.modelcontextprotocol/clientInfo"]["name"],
-        "litemiyu"
+        "sakana"
     );
 }
 

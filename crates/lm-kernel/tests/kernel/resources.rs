@@ -54,7 +54,7 @@ fn the_tool_result_sentences_are_usable() {
         "The user denied the call and said \"先别推\".\n"
     );
     assert!(texts.unattended().text.contains("approval"));
-    assert!(texts.restarted().text.contains("LiteMiyu restarted"));
+    assert!(texts.restarted().text.contains("sakana-agent restarted"));
     for (sentence, unanswered) in [
         (texts.question_interrupted().text, "before answering"),
         (texts.question_voided().text, "instead of answering"),
@@ -135,9 +135,9 @@ fn sentences_about_the_program_itself_call_it_litemiyu() {
             include_str!("../../../../resources/core/turn-ended/restarted.txt"),
         ),
     ] {
-        assert!(text.contains("LiteMiyu"), "{name}：{text}");
+        assert!(text.contains("sakana-agent"), "{name}：{text}");
         assert!(
-            !text.replace("LiteMiyu", "").contains("Miyu"),
+            !text.replace("sakana-agent", "").contains("Miyu"),
             "{name} 里没有单写的 Miyu：{text}"
         );
     }

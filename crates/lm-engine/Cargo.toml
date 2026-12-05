@@ -1,6 +1,6 @@
 [package]
 name = "lm-engine"
-description = "LiteMiyu 的 I/O：文件、存储、发请求、模型和目录（docs/00-设计.md 第四节第 4 条）"
+description = "sakana-agent 的 I/O：文件、存储、发请求、模型和目录（docs/00-设计.md 第四节第 4 条）"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

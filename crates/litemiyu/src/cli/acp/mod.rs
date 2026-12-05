@@ -837,8 +837,8 @@ fn hello() -> Value {
             "mcpCapabilities": {"http": true, "sse": false},
         },
         "agentInfo": {
-            "name": "litemiyu",
-            "title": "LiteMiyu",
+            "name": "sakana-agent",
+            "title": "sakana-agent",
             "version": env!("CARGO_PKG_VERSION"),
         },
         "authMethods": [],

@@ -46,7 +46,7 @@ fn markdown(words: &Words, replayed: &Replayed) -> String {
 pub fn write(id: &str, target: &Path) -> Result<(), String> {
     let words = Words::current();
     let said = |message: String| {
-        format!("litemiyu: {}", super::clean(&message))
+        format!("sakana: {}", super::clean(&message))
             .trim()
             .to_string()
     };

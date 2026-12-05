@@ -153,7 +153,7 @@ fn shipped(build: &Build) -> Result<String, String> {
         .arg("-I")
         .arg(&order)
         .arg(&crate_dir)
-        .arg("litemiyu")
+        .arg("sakana")
         .args(build.order_args())
         .current_dir(&root)
         .env("LITEMIYU_ORDER_TARGET", build.dir(&root))

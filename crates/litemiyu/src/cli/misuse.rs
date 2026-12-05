@@ -81,7 +81,7 @@ pub fn tell(words: &Words, path: &str, misuse: &Misuse) -> ExitCode {
 /// 不认识的子命令（最外面那一层）：`litemiyu: 未知命令 '<名字>'`，有最接近的提示它，没有的提示看帮助；退出码 2。
 pub fn unknown_command(words: &Words, name: &str, near: Option<&str>) -> ExitCode {
     let hint = near.map_or_else(
-        || words.say("see_help", &[("command", "litemiyu")]),
+        || words.say("see_help", &[("command", "sakana")]),
         |near| words.say("did_you_mean", &[("name", near)]),
     );
     words.error(

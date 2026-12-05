@@ -1,6 +1,6 @@
 [package]
 name = "litemiyu"
-description = "LiteMiyu：一个进程的 agent harness"
+description = "sakana-agent：一个进程的 agent harness"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -59,6 +59,10 @@ portable-pty = "0.9"
 vt100 = "0.16"
 
 # 伪终端里整条走通：一个测试程序（`tests/pty/`）。
+[[bin]]
+name = "sakana"
+path = "src/main.rs"
+
 [[test]]
 name = "pty"
 path = "tests/pty/main.rs"

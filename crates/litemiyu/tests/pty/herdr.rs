@@ -23,7 +23,7 @@ impl Fake {
             NEXT.fetch_add(1, Ordering::Relaxed)
         ));
         std::fs::create_dir_all(dir.join("bin")).expect("建得了目录");
-        std::fs::write(dir.join("bin/litemiyu"), b"").expect("写得进");
+        std::fs::write(dir.join("bin/sakana"), b"").expect("写得进");
         let log = dir.join("log");
         std::fs::write(&log, b"").expect("写得进");
         let script = dir.join("herdr");
@@ -167,9 +167,9 @@ fn states_and_the_resume_command_are_reported_to_herdr() {
             "report-agent",
             "p7",
             "--source",
-            "custom:litemiyu",
+            "custom:sakana-agent",
             "--agent",
-            "litemiyu",
+            "sakana-agent",
             "--state",
             "idle",
             "--seq"
@@ -193,7 +193,7 @@ fn states_and_the_resume_command_are_reported_to_herdr() {
         .expect("登记了会话")
         .to_string();
     assert!(
-        blocked.ends_with(&format!("--agent-session-id {one} -- litemiyu -s {one}")),
+        blocked.ends_with(&format!("--agent-session-id {one} -- sakana -s {one}")),
         "{blocked}"
     );
     // 允许：说完回到空闲。
@@ -228,7 +228,7 @@ fn states_and_the_resume_command_are_reported_to_herdr() {
     assert!(
         calls_now.iter().any(|c| {
             after(c, "--state") == Some("working")
-                && c.ends_with(&format!("--agent-session-id {two} -- litemiyu -s {two}"))
+                && c.ends_with(&format!("--agent-session-id {two} -- sakana -s {two}"))
         }),
         "第二个会话报过工作中：\n{}",
         calls_now.join("\n")
@@ -277,7 +277,7 @@ fn states_and_the_resume_command_are_reported_to_herdr() {
         calls_now[count..].join("\n")
     );
     let last = calls_now.last().expect("有");
-    assert!(last.ends_with(&format!("-- litemiyu -s {two}")), "{last}");
+    assert!(last.ends_with(&format!("-- sakana -s {two}")), "{last}");
     again.press(b"\x04");
     assert!(again.wait_exit(), "Ctrl+D 好好退出");
 }

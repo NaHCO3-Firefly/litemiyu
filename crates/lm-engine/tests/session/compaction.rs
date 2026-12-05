@@ -18,9 +18,20 @@ fn script(plays: impl IntoIterator<Item = Play>) -> Script {
     Script::new(plays).window(21_700).grows(200)
 }
 
+/// 这组测试按短系统提示词算出窗口 21700 / 压缩线 615 的 token 预算，写一份极简 `prompt.md` 不被出厂长人设撑爆。
+fn with_short_prompt(home: Home) -> Home {
+    std::fs::create_dir_all(&home.root.config).expect("建得了配置目录");
+    std::fs::write(
+        home.root.config.join("prompt.md"),
+        "You are a helpful software engineer.\n",
+    )
+    .expect("写得进提示词");
+    home
+}
+
 /// 关了提前压好的（`[compaction] prepare = false`）：到线当场压，请求的先后一定（提前压好的另有 `prepare_log` 守着）。
 fn at_the_line() -> Home {
-    let mut home = Home::new();
+    let mut home = with_short_prompt(Home::new());
     home.configs = configs("[compaction]\nprepare = false\n", &[]);
     home
 }
@@ -155,7 +166,7 @@ async fn a_window_overflow_compacts_then_sends_again() {
         Play::Says("三。"),
     ])
     .window(21_700);
-    let home = Home::new();
+    let home = with_short_prompt(Home::new());
     let handle = home.create(&script).await;
     for n in 1..=3 {
         turn(&handle, n).await;

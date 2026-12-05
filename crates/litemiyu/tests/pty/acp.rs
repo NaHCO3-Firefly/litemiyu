@@ -164,7 +164,7 @@ fn initialize_answers_version_1_whatever_the_editor_offers() {
     );
     let hello = editor.answer(id);
     assert_eq!(hello["result"]["protocolVersion"], 1, "{hello}");
-    assert_eq!(hello["result"]["agentInfo"]["name"], "litemiyu");
+    assert_eq!(hello["result"]["agentInfo"]["name"], "sakana-agent");
     assert_eq!(
         hello["result"]["agentInfo"]["version"],
         env!("CARGO_PKG_VERSION")
@@ -350,7 +350,7 @@ fn a_new_session_without_any_provider_is_an_error_that_says_what_to_do() {
     );
     let bad = editor.answer(id);
     let message = bad["error"]["message"].as_str().unwrap_or_default();
-    assert!(message.contains("litemiyu"), "说了怎么配：{bad}");
+    assert!(message.contains("sakana"), "说了怎么配：{bad}");
     assert!(home.sessions().is_empty(), "没有开出会话");
     assert_eq!(editor.close(), Some(0));
 }

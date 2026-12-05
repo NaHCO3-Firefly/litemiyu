@@ -1,6 +1,6 @@
 ---
 name: skill-creator
-description: "Write a new LiteMiyu skill or change one. Use when asked to make, write or improve a skill (写技能、做个技能)."
+description: "Write a new sakana-agent skill or change one. Use when asked to make, write or improve a skill (写技能、做个技能)."
 metadata:
   display_name: Write a skill
   display_name_zh: 写技能

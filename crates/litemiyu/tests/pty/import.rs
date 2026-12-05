@@ -77,7 +77,7 @@ fn importing_from_miyu_then_testing_shows_the_key_nowhere() {
         ..Options::default()
     };
     let session = Session::launch_with(None, &[], &["config"], &options);
-    session.wait_for("Enter 进入", "litemiyu config 进主菜单");
+    session.wait_for("Enter 进入", "sakana config 进主菜单");
     session.press(DOWN);
     session.press(DOWN);
     session.press_enter();

@@ -50,7 +50,7 @@ fn build(proxy: Proxy, connect: Duration) -> reqwest::Result<reqwest::Client> {
     let mut builder = reqwest::Client::builder()
         // 整个进程共用一份 TLS 配置，不让每个客户端都重读系统的证书（施工 V-5 上）。
         .use_preconfigured_tls(crate::http::tls())
-        .user_agent(concat!("litemiyu/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("sakana/", env!("CARGO_PKG_VERSION")))
         .connect_timeout(connect)
         // 一个地址闲着的连接只留一条（L4 二，红线 2）：下一句话接着用它，不用重新握手；并着发过几个请求时多开的几条，
         // 闲下来就关掉，不留着各自的缓冲。

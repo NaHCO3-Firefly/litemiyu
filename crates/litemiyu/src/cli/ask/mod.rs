@@ -98,7 +98,7 @@ enum Early {
 
 /// 参数不对：照 Miyu 说话（退出码 2）；`json`、`jsonl` 另在标准输出上印收尾的那一行。
 fn early_misuse(format: Format, words: &Words, bad: &Misuse) -> ExitCode {
-    let code = misuse::tell(words, "litemiyu ask", bad);
+    let code = misuse::tell(words, "sakana ask", bad);
     if format != Format::Text {
         let ending = Ending::early(misuse::USAGE, "usage");
         let follow = follow::Follow::new(words.code());
@@ -151,7 +151,7 @@ fn plan(parsed: &Parsed, words: &Words) -> Result<drive::Plan, Early> {
         }
     }
     let message = input::message(&parsed.words).map_err(|why| match why {
-        NoMessage::Missing => Early::Misuse(Misuse::Missing("litemiyu ask".to_string())),
+        NoMessage::Missing => Early::Misuse(Misuse::Missing("sakana ask".to_string())),
         NoMessage::NotUtf8 => early(words, misuse::USAGE, "usage", words.get("stdin_not_utf8")),
         NoMessage::TooLong => early(words, misuse::USAGE, "usage", words.get("too_long")),
         NoMessage::Unreadable(why) => early(

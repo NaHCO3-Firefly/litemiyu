@@ -372,7 +372,7 @@ fn a_default_preset_that_no_longer_exists_opens_all_features_and_says_so() {
 /// 不进伪终端跑一次（`--preset` 写错了的当场退出、`ask`）：环境清空，只给数据目录、家目录、假 key、语言。
 fn run(session: &Session, args: &[&str]) -> std::process::Output {
     let home = session.data().parent().expect("在临时目录里").join("home");
-    std::process::Command::new(env!("CARGO_BIN_EXE_litemiyu"))
+    std::process::Command::new(env!("CARGO_BIN_EXE_sakana"))
         .args(args)
         .env_clear()
         .env("PATH", "/usr/bin:/bin")

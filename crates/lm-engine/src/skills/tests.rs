@@ -101,7 +101,7 @@ fn links_into_the_own_folders_are_skipped_but_links_elsewhere_count() {
         std::fs::canonicalize(elsewhere.join("deploy")).expect("在")
     );
     assert_eq!(skipped.len(), 1, "{skipped:?}");
-    assert!(skipped[0].why.contains("inside the LiteMiyu folders"));
+    assert!(skipped[0].why.contains("inside the sakana-agent folders"));
 }
 
 #[test]

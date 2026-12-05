@@ -38,13 +38,14 @@ fn the_tools_are_kept_by_name_and_read_back() {
         ["edit", "read"]
     );
     let text = String::from_utf8(snapshot.to_bytes()).unwrap();
+    let system = serde_json::to_string(crate::policy::shipped::PROMPT.trim_end()).unwrap();
     let face = concat!(
-        r#""system":"You are a helpful software engineer.","tools":["#,
         r#"{"name":"edit","description":"The edit tool.","parameters":{"type":"object"},"access":"write"},"#,
         r#"{"name":"read","description":"The read tool.","parameters":{ "type": "object", "properties": {"path": {"type": "string"}} },"access":"read"}"#,
         r#"],"core":{"#,
     );
-    assert!(text.contains(face), "{text}");
+    let face = format!(r#""system":{system},"tools":[{face}"#);
+    assert!(text.contains(&face), "{text}");
     let back = Snapshot::from_bytes(&snapshot.to_bytes()).unwrap();
     assert_eq!(back, snapshot);
     assert_eq!(back.tools[1].parameters.get(), READ_PARAMETERS);

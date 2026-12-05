@@ -85,15 +85,14 @@ fn the_help_and_the_texts_name_exactly_the_shells_in_the_table() {
         }
         // 脚本调的那几条帮助页不列，各自的那一页照样排得下。
         for cmd in INTERNAL {
-            let path = format!("litemiyu shellhook {}", cmd.name);
+            let path = format!("sakana shellhook {}", cmd.name);
             let page = help::page(&words, &path, cmd);
             for line in page.lines() {
                 assert!(line.width() <= 80, "{code} {path} 太宽：{line}");
             }
             assert_ne!(words.get(cmd.summary), cmd.summary, "{code} {path}");
             assert!(
-                !help::page(&words, "litemiyu shellhook", &CMD)
-                    .contains(&format!("  {}", cmd.name)),
+                !help::page(&words, "sakana shellhook", &CMD).contains(&format!("  {}", cmd.name)),
                 "{code} 帮助页不列 {}",
                 cmd.name
             );

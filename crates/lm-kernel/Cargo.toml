@@ -1,6 +1,6 @@
 [package]
 name = "lm-kernel"
-description = "LiteMiyu 的纯逻辑：内核、驱动的编解码、组装、策略。不做 I/O"
+description = "sakana-agent 的纯逻辑：内核、驱动的编解码、组装、策略。不做 I/O"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

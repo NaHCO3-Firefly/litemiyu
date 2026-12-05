@@ -73,7 +73,7 @@ jobs:
       - name: 全静态、跑得起
         run: |
           set -euo pipefail
-          program=target/x86_64-unknown-linux-musl/release/litemiyu
+          program=target/x86_64-unknown-linux-musl/release/sakana
           if readelf -d "$program" | grep -q '(NEEDED)'; then echo "::error::要共享库"; readelf -d "$program"; exit 1; fi
           if readelf -lW "$program" | grep -q INTERP; then echo "::error::要动态链接器"; exit 1; fi
           env -i HOME=/nonexistent "$program" --version
@@ -111,7 +111,7 @@ jobs:
       - name: 全静态、跑得起
         run: |
           set -euo pipefail
-          program=target/aarch64-unknown-linux-musl/release/litemiyu
+          program=target/aarch64-unknown-linux-musl/release/sakana
           file "$program"
           if readelf -d "$program" | grep -q '(NEEDED)'; then echo "::error::要共享库"; readelf -d "$program"; exit 1; fi
           if readelf -lW "$program" | grep -q INTERP; then echo "::error::要动态链接器"; exit 1; fi
@@ -119,7 +119,7 @@ jobs:
           env -i HOME=/nonexistent "$program" --help > /dev/null
       # 伪终端里起来、说一句、本机假服务器回完、/exit 退出（bench/smoke.py，只用标准库，不连外网）。
       - name: 冒烟
-        run: python3 -I bench/smoke.py target/aarch64-unknown-linux-musl/release/litemiyu
+        run: python3 -I bench/smoke.py target/aarch64-unknown-linux-musl/release/sakana
       - name: 全仓测试（aarch64 musl）
         env:
           RUST_TEST_THREADS: 2
@@ -167,7 +167,7 @@ jobs:
       - name: 只依赖系统自带的库、跑得起
         run: |
           set -euo pipefail
-          program=target/release/litemiyu
+          program=target/release/sakana
           file "$program"
           otool -L "$program"
           env -i HOME=/nonexistent "$program" --version
@@ -175,11 +175,11 @@ jobs:
       # 伪终端里起来、说一句、本机假服务器回完、/exit 退出（bench/smoke.py）。读按键的线程在 macOS 上等的是伪终端从端的 poll(2)
       # （LM-5 第 10 条），这一步连同下一步的空闲 CPU 是在真伪终端上验它。
       - name: 冒烟
-        run: python3 -I bench/smoke.py target/release/litemiyu
+        run: python3 -I bench/smoke.py target/release/sakana
       # 起来以后闲 5 秒，读按键的线程不该转：poll(2) 要是对伪终端交回 POLLNVAL，这条线程会一直醒、占满一个核。
       - name: 空闲时不转
         run: |
-          python3 -I - target/release/litemiyu <<'EOF'
+          python3 -I - target/release/sakana <<'EOF'
           import os, subprocess, sys, tempfile
           sys.path.insert(0, "bench")
           import fake_model, pty_run
@@ -209,7 +209,7 @@ jobs:
       # 不进全屏说一句（`litemiyu ask`），连本机明文的假服务器。
       - name: ask
         run: |
-          python3 -I - target/release/litemiyu <<'EOF'
+          python3 -I - target/release/sakana <<'EOF'
           import os, subprocess, sys, tempfile
           sys.path.insert(0, "bench")
           import fake_model

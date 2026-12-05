@@ -70,7 +70,7 @@ fn a_session_without_tools_has_no_machine_line() {
 #[test]
 fn without_the_core_lines_the_system_is_as_before() {
     let tooled = crate::policy::test_support::engineer().with_tools(vec![a_tool()]);
-    assert_eq!(tooled.system, "You are a helpful software engineer.");
+    assert_eq!(tooled.system, crate::policy::shipped::PROMPT.trim_end());
     let empty = CoreLines {
         local_paths: String::new(),
         machine: String::new(),

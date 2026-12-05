@@ -14,7 +14,7 @@
     "now": "Saved",
     "next_turn": "Saved",
     "new_session": "Saved",
-    "head_start": "Takes effect after LiteMiyu restarts"
+    "head_start": "Takes effect after sakana-agent restarts"
   },
   "failed": "Couldn't save: {why}",
   "broken": "config.toml has a syntax error at line {line}, column {column}: fix it by hand, then reopen",
@@ -131,7 +131,7 @@
     "bad_name": "invalid ID",
     "no_url": "no URL, not in the catalog",
     "none_ticked": "Nothing ticked, nothing imported",
-    "clash": "LiteMiyu already has {names}:",
+    "clash": "sakana-agent already has {names}:",
     "clash_buttons": [
       "Overwrite",
       "Skip existing",
@@ -621,7 +621,7 @@
       "test_failed": "{name} failed: {why}",
       "save_first": "Save the new provider with s before testing",
       "saved": "Saved",
-      "saved_restart": "Takes effect after LiteMiyu restarts",
+      "saved_restart": "Takes effect after sakana-agent restarts",
       "saving": "Saving…",
       "conflict": "Changed elsewhere just now (now {current}); your changes are kept, reopen and save again",
       "offline": "Couldn't read the config",

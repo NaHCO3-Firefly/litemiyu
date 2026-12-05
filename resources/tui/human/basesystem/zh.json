@@ -122,7 +122,7 @@
     "shell/hazard-delete_root": "未执行：会删除根目录",
     "shell/hazard-delete_home": "未执行：会删除家目录",
     "shell/hazard-delete_system": "未执行：会删除系统目录",
-    "shell/hazard-delete_data_root": "未执行：会删除 LiteMiyu 的数据",
+    "shell/hazard-delete_data_root": "未执行：会删除 sakana-agent 的数据",
     "shell/hazard-disk_format": "未执行：会格式化磁盘",
     "shell/hazard-disk_write": "未执行：会直接写入磁盘设备",
     "shell/hazard-container_host": "未执行：会让容器访问整台机器的设备",

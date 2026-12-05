@@ -88,7 +88,7 @@ impl Words {
     pub fn error(&self, message: &str, hint: Option<&str>) {
         let mut err = std::io::stderr().lock();
         // 标准错误写不进的没处可报。
-        drop(writeln!(err, "litemiyu: {}", clean(message)));
+        drop(writeln!(err, "sakana: {}", clean(message)));
         if let Some(hint) = hint {
             drop(writeln!(err, "{}{}", self.get("hint"), clean(hint)));
         }

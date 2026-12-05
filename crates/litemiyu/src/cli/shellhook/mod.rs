@@ -161,7 +161,7 @@ const INTERNAL: &[Cmd] = &[
 ];
 
 /// 这一层的全名。
-const PATH: &str = "litemiyu shellhook";
+const PATH: &str = "sakana shellhook";
 
 /// 办 `litemiyu shellhook <args>`。
 pub fn main(args: &[String]) -> ExitCode {
@@ -315,7 +315,7 @@ fn install(parsed: &Parsed, words: &Words) -> ExitCode {
             );
             return ExitCode::FAILURE;
         }
-        Err(error) => return failed(words, "shellhook.unreadable", Path::new("litemiyu"), &error),
+        Err(error) => return failed(words, "shellhook.unreadable", Path::new("sakana"), &error),
     };
     // 别家的集成也在（坑 A7）：两份都接管回车，一句话会被发送两遍。认得准的：写了 `--replace` 的、它调的 `miyu` 已经不在
     // 了的（项目主人 2026-11-23 问的：旧版 Miyu 被卸掉以后它的集成还留着，终端一按回车就出错）停用它再装；`miyu` 还在、又

@@ -37,7 +37,7 @@ pub(crate) fn create_below(root: &Path, dir: &Path) -> io::Result<()> {
         return Err(io::Error::new(
             io::ErrorKind::NotFound,
             format!(
-                "the LiteMiyu data directory {} is gone, not creating it again",
+                "the sakana-agent data directory {} is gone, not creating it again",
                 root.display()
             ),
         ));

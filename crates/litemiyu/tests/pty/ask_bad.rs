@@ -11,7 +11,7 @@ fn no_model_is_exit_5_with_a_hint() {
     let out = home.run(&["ask", "hi"], Input::Null);
     assert_eq!(out.code, Some(5), "{out:?}");
     assert!(out.stderr.contains("没有可用的模型"), "{}", out.stderr);
-    assert!(out.stderr.contains("litemiyu config"), "{}", out.stderr);
+    assert!(out.stderr.contains("sakana config"), "{}", out.stderr);
     let out = home.run(&["ask", "--format", "jsonl", "hi"], Input::Null);
     assert_eq!(out.code, Some(5));
     assert_eq!(json(out.stdout.trim())["reason"], "no_model");
@@ -23,7 +23,7 @@ fn a_broken_config_is_exit_1_and_says_so() {
     home.write_config("[providers.fake\nthis is not toml");
     let out = home.run(&["ask", "hi"], Input::Null);
     assert_eq!(out.code, Some(1), "{out:?}");
-    assert!(out.stderr.starts_with("litemiyu: "), "{}", out.stderr);
+    assert!(out.stderr.starts_with("sakana: "), "{}", out.stderr);
     assert!(out.stderr.contains("配置"), "{}", out.stderr);
 }
 
@@ -41,11 +41,7 @@ fn a_read_only_data_directory_is_exit_1_and_writes_nothing() {
     assert_eq!(out.code, Some(1), "{out:?}");
     let value = json(out.stdout.trim());
     assert_eq!(value["exit"], 1);
-    assert!(
-        out.stderr.starts_with("litemiyu: "),
-        "一句话：{}",
-        out.stderr
-    );
+    assert!(out.stderr.starts_with("sakana: "), "一句话：{}", out.stderr);
     assert!(server.requests().is_empty(), "什么都没发");
 }
 

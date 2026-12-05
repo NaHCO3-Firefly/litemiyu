@@ -40,7 +40,7 @@ struct Head {
 const HEADS: &[Head] = &[Head {
     folder: "skill-creator",
     name: "skill-creator",
-    description: "Write a new LiteMiyu skill or change one. Use when asked to make, write or improve a skill (写技能、做个技能).",
+    description: "Write a new sakana-agent skill or change one. Use when asked to make, write or improve a skill (写技能、做个技能).",
     display_name: &[("en", "Write a skill"), ("zh", "写技能")],
     summary: &[
         ("en", "Write a skill into the skills folder"),
