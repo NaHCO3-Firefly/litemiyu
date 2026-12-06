@@ -17,7 +17,7 @@ pub(super) const CATALOG: &str = r#"{"p":{"id":"p","name":"P","models":{"m1":{"l
 /// 假供应商对上目录里的 `p`，目录照 `catalog` 取。
 fn config(base_url: &str, catalog: &str) -> String {
     format!(
-        "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"{base_url}\"\ncatalog = \"p\"\nkey = {{ env = \"LITEMIYU_TEST_KEY\" }}\n\n\
+        "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"{base_url}\"\ncatalog = \"p\"\nkey = {{ env = \"SAKANA_TEST_KEY\" }}\n\n\
          [providers.fake.models.\"m1\"]\n\n[models]\nchat = \"fake/m1\"\n\n[models.catalog]\nurl = \"{catalog}\"\n"
     )
 }
@@ -69,7 +69,7 @@ fn the_catalog_is_fetched_after_the_first_message_and_fills_in_the_footer() {
     let server = served(vec![says(&["第一句的回答"]), says(&["第二句的回答"])]);
     let (url, fetched) = serve_catalog(CATALOG);
     let options = Options {
-        env: vec![("LITEMIYU_CATALOG_UPDATE", "true")],
+        env: vec![("SAKANA_CATALOG_UPDATE", "true")],
         ..Options::default()
     };
     let session = Session::launch_with(Some(&config(&server.base_url, &url)), &[], &[], &options);
@@ -106,7 +106,7 @@ fn asking_once_does_not_fetch_the_catalog() {
     let home = Home::new(None);
     home.write_config(&config(&server.base_url, &url));
     let mut command = home.command(&["ask", "你好"]);
-    command.env("LITEMIYU_CATALOG_UPDATE", "true");
+    command.env("SAKANA_CATALOG_UPDATE", "true");
     let out = crate::cli::run(&mut command, Input::Null);
     assert_eq!(out.code, Some(0), "{out:?}");
     std::thread::sleep(Duration::from_millis(300));

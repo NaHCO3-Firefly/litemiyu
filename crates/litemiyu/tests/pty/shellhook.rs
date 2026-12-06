@@ -115,14 +115,14 @@ fn say_on(
         ("PATH", "/usr/bin:/bin"),
         ("LANG", "zh_CN.UTF-8"),
         ("TERM", "xterm-256color"),
-        ("LITEMIYU_TEST_KEY", "sk-test"),
-        ("LITEMIYU_CATALOG_UPDATE", "false"),
+        ("SAKANA_TEST_KEY", "sk-test"),
+        ("SAKANA_CATALOG_UPDATE", "false"),
         ("PROGRAM", env!("CARGO_BIN_EXE_sakana")),
         ("MESSAGE", message),
     ] {
         command.env(key, value);
     }
-    command.env("LITEMIYU_HOME", &home.data);
+    command.env("SAKANA_HOME", &home.data);
     command.env("HOME", &home.home);
     for (key, value) in more {
         command.env(key, value);
@@ -579,7 +579,7 @@ fn a_long_answer_scrolls_into_the_history_whole_and_only_once() {
 /// 配了两个模型的一家（`m1` 是默认的聊天模型）；按键模式写明方向键：模型的框里打字就搜。
 fn two_models(base_url: &str) -> String {
     format!(
-        "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"{base_url}\"\nkey = {{ env = \"LITEMIYU_TEST_KEY\" }}\n\n\
+        "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"{base_url}\"\nkey = {{ env = \"SAKANA_TEST_KEY\" }}\n\n\
          [providers.fake.models.\"m1\"]\nwindow = 128000\n\n[providers.fake.models.\"m2\"]\nwindow = 64000\n\n[models]\nchat = \"fake/m1\"\n\n\
          [tui]\nkeys = \"arrows\"\n"
     )
@@ -1005,13 +1005,13 @@ impl Shell {
             ("LANG", "zh_CN.UTF-8"),
             ("TERM", "xterm-256color"),
             ("PS1", ""),
-            ("LITEMIYU_TEST_KEY", "sk-test"),
-            ("LITEMIYU_CATALOG_UPDATE", "false"),
+            ("SAKANA_TEST_KEY", "sk-test"),
+            ("SAKANA_CATALOG_UPDATE", "false"),
             ("PROGRAM", env!("CARGO_BIN_EXE_sakana")),
         ] {
             command.env(key, value);
         }
-        command.env("LITEMIYU_HOME", &home.data);
+        command.env("SAKANA_HOME", &home.data);
         command.env("HOME", &home.home);
         command.env("XDG_RUNTIME_DIR", &runtime.0);
         let child = pty.slave.spawn_command(command).expect("起得来");
@@ -1408,13 +1408,13 @@ fn closing_the_terminal_while_a_picker_is_open_ends_the_session_process() {
         ("PATH", "/usr/bin:/bin"),
         ("LANG", "zh_CN.UTF-8"),
         ("TERM", "xterm-256color"),
-        ("LITEMIYU_TEST_KEY", "sk-test"),
-        ("LITEMIYU_CATALOG_UPDATE", "false"),
+        ("SAKANA_TEST_KEY", "sk-test"),
+        ("SAKANA_CATALOG_UPDATE", "false"),
         ("PROGRAM", env!("CARGO_BIN_EXE_sakana")),
     ] {
         command.env(key, value);
     }
-    command.env("LITEMIYU_HOME", &home.data);
+    command.env("SAKANA_HOME", &home.data);
     command.env("HOME", &home.home);
     command.env("XDG_RUNTIME_DIR", &runtime.0);
     let child = pty.slave.spawn_command(command).expect("起得来");
@@ -1453,7 +1453,7 @@ fn what_dead_shells_left_behind_is_swept_and_what_live_ones_have_is_kept() {
         .join("shellhook");
     std::fs::create_dir_all(&records).expect("建得了目录");
     let record = |pid: u32| records.join(format!("{pid}-777"));
-    let socket = |pid: u32| runtime.0.join(format!("litemiyu-shellhook-{pid}-777.sock"));
+    let socket = |pid: u32| runtime.0.join(format!("sakana-shellhook-{pid}-777.sock"));
     let other = runtime.0.join("someone-else.sock");
     for path in [
         record(dead),
@@ -1807,8 +1807,8 @@ fn install_takes_over_a_dead_or_named_miyu_integration_and_refuses_a_live_one() 
     let conf = home.home.join(".config/fish/conf.d");
     std::fs::create_dir_all(&conf).expect("建得了目录");
     let old = conf.join("miyu.fish");
-    let ours = conf.join("litemiyu-shellhook.fish");
-    let moved = conf.join("miyu.fish.replaced-by-litemiyu");
+    let ours = conf.join("sakana-shellhook.fish");
+    let moved = conf.join("miyu.fish.replaced-by-sakana");
     let bin = home.home.join("bin");
     std::fs::create_dir_all(&bin).expect("建得了目录");
     let install = |extra: &[&str]| {

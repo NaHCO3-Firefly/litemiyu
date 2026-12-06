@@ -7,7 +7,7 @@
     rescue.py <程序> --long <轮数> --normal               同一段长对话，平常模式（数据目录在临时目录里），对照用
 
 量法同 `measure.py`：程序拷进 /tmp（tmpfs）下自己建的临时目录再起，160×45 的伪终端。环境只给应急模式要的：`HOME` 和 XDG 的
-四处都指到临时目录里一处不存在的地方，`LITEMIYU_RESCUE_BASE_URL`、`LITEMIYU_RESCUE_MODEL` 指本机的假服务器，不给 key。
+四处都指到临时目录里一处不存在的地方，`SAKANA_RESCUE_BASE_URL`、`SAKANA_RESCUE_MODEL` 指本机的假服务器，不给 key。
 不碰家目录、不连外网，用完删掉临时目录。
 
 长对话的假服务器：人说一句，她先叫 `shell` 跑一条 `printf` 印一段字（`--output` 字节），看了结果再说一句；压缩的摘要请求回一段
@@ -37,10 +37,10 @@ def env_for(root, base_url):
     nowhere = os.path.join(root, "nowhere")
     out = {
         "HOME": nowhere,
-        "LITEMIYU_HOME": "",
-        "LITEMIYU_RESCUE_BASE_URL": base_url,
-        "LITEMIYU_RESCUE_MODEL": "m-rescue",
-        "LITEMIYU_RESCUE_API_KEY": "",
+        "SAKANA_HOME": "",
+        "SAKANA_RESCUE_BASE_URL": base_url,
+        "SAKANA_RESCUE_MODEL": "m-rescue",
+        "SAKANA_RESCUE_API_KEY": "",
     }
     for name in ("XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME"):
         out[name] = os.path.join(nowhere, name.lower())

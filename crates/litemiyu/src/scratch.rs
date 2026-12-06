@@ -27,10 +27,7 @@ fn dir() -> PathBuf {
 pub fn write_in(dir: &Path, stem: &str, text: &str) -> io::Result<PathBuf> {
     prepare(dir)?;
     let salt = crate::rng::Rng::from_clock().next();
-    let path = dir.join(format!(
-        "litemiyu-{stem}-{}-{salt:x}.md",
-        std::process::id()
-    ));
+    let path = dir.join(format!("sakana-{stem}-{}-{salt:x}.md", std::process::id()));
     let mut options = OpenOptions::new();
     options.write(true).create_new(true);
     #[cfg(unix)]

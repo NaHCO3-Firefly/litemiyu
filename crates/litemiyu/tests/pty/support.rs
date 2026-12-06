@@ -130,15 +130,15 @@ pub struct Options {
     pub rows: Option<u16>,
     /// 起来以前在家目录里造一个假的 Miyu 数据根（`.miyu`）：配置、密钥的字。
     pub miyu: Option<(String, String)>,
-    /// 只设这几个环境变量（另加 `PATH`、`TERM`、`LANG`），不设 `LITEMIYU_HOME`、`HOME`、测试的 key：应急模式往坏里测用
+    /// 只设这几个环境变量（另加 `PATH`、`TERM`、`LANG`），不设 `SAKANA_HOME`、`HOME`、测试的 key：应急模式往坏里测用
     /// （`rescue.rs`）。空的照常设。
     pub only_env: Vec<(String, std::ffi::OsString)>,
     /// 再多设的环境变量，值是测试当场定的（假 herdr 的路径这些，`herdr.rs`）；排在最后，同名的照它。
     pub more_env: Vec<(String, std::ffi::OsString)>,
-    /// 起这个程序（`None` 的照 `LITEMIYU_PTY_BIN`、这一次编的）：演程序文件被换掉（`/export` 审计 #068）。
+    /// 起这个程序（`None` 的照 `SAKANA_PTY_BIN`、这一次编的）：演程序文件被换掉（`/export` 审计 #068）。
     pub program: Option<PathBuf>,
     /// 起来以前在缓存目录里放好一份取到过的模型目录（真目录裁出来的那一份，`lm-kernel/testdata`）：LM-9 起程序不带目录，要照
-    /// 目录列供应商的测试放它。测试一律不去取目录（`LITEMIYU_CATALOG_UPDATE=false`）。
+    /// 目录列供应商的测试放它。测试一律不去取目录（`SAKANA_CATALOG_UPDATE=false`）。
     pub catalog: bool,
 }
 
@@ -151,7 +151,7 @@ pub struct Session {
     /// 每读到一截时 `raw` 有多长、什么时候读到的（逐帧计时，`support/frames.rs`）。
     stamps: Arc<Mutex<Vec<(usize, Instant)>>>,
     child: Mutex<Box<dyn portable_pty::Child + Send + Sync>>,
-    /// 数据目录（`LITEMIYU_HOME`）：配置界面的测试看写进去的配置、密钥。
+    /// 数据目录（`SAKANA_HOME`）：配置界面的测试看写进去的配置、密钥。
     data: PathBuf,
     /// 工作目录。
     work: PathBuf,
@@ -159,7 +159,7 @@ pub struct Session {
 }
 
 impl Session {
-    /// 起 litemiyu：数据都在临时目录（`LITEMIYU_HOME`），家目录也是它；供应商指向 `base_url`；工作目录里放好 `files`。
+    /// 起 litemiyu：数据都在临时目录（`SAKANA_HOME`），家目录也是它；供应商指向 `base_url`；工作目录里放好 `files`。
     pub fn start(base_url: &str, files: &[(&str, &str)]) -> Session {
         Session::start_with(base_url, files, &Options::default())
     }
@@ -167,7 +167,7 @@ impl Session {
     /// 同 [`Session::start`]，另外照 `options`。
     pub fn start_with(base_url: &str, files: &[(&str, &str)], options: &Options) -> Session {
         let config = format!(
-            "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"{base_url}\"\nkey = {{ env = \"LITEMIYU_TEST_KEY\" }}\n\n\
+            "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"{base_url}\"\nkey = {{ env = \"SAKANA_TEST_KEY\" }}\n\n\
              [providers.fake.models.\"m1\"]\n\n[models]\nchat = \"fake/m1\"\n"
         );
         Session::launch_with(Some(&config), files, &[], options)
@@ -274,23 +274,23 @@ impl Session {
                 pixel_height: 0,
             })
             .expect("开得了伪终端");
-        // 量切换耗时（`switching.rs` 的 `switch_times`）用发版那样编的程序：`LITEMIYU_PTY_BIN` 指它；不设的用这一次编的。
+        // 量切换耗时（`switching.rs` 的 `switch_times`）用发版那样编的程序：`SAKANA_PTY_BIN` 指它；不设的用这一次编的。
         let program = options
             .program
             .clone()
             .map(PathBuf::into_os_string)
-            .or_else(|| std::env::var_os("LITEMIYU_PTY_BIN"))
+            .or_else(|| std::env::var_os("SAKANA_PTY_BIN"))
             .unwrap_or_else(|| env!("CARGO_BIN_EXE_sakana").into());
         let mut command = CommandBuilder::new(program);
         command.args(args);
         command.env_clear();
         command.cwd(&work);
         let usual = [
-            ("LITEMIYU_HOME", data.as_os_str()),
+            ("SAKANA_HOME", data.as_os_str()),
             ("HOME", home.as_os_str()),
-            ("LITEMIYU_TEST_KEY", std::ffi::OsStr::new("sk-test")),
+            ("SAKANA_TEST_KEY", std::ffi::OsStr::new("sk-test")),
             // 测试不连外网（LM-9）：配置界面、引擎都不去 models.dev 取目录。
-            ("LITEMIYU_CATALOG_UPDATE", std::ffi::OsStr::new("false")),
+            ("SAKANA_CATALOG_UPDATE", std::ffi::OsStr::new("false")),
         ];
         // `SHELL` 钉住：不给的话 portable-pty 每起一个进程都调 `getpwuid` 查登录 shell（不是线程安全的；musl 上几条
         // 测试线程同时调会把堆写坏，测试程序 SIGSEGV/SIGBUS，2026-11-20 本机 12 遍崩 3 遍），还把宿主的登录 shell
@@ -436,10 +436,10 @@ impl Session {
         self.send(format!("\x1b[<0;{x};{y}M\x1b[<0;{x};{y}m").as_bytes());
     }
 
-    /// 设了 `LITEMIYU_SHOTS` 指一个目录的，把现在的屏幕存成样张：带颜色转义的原样一份（`<name>.ansi`）、
+    /// 设了 `SAKANA_SHOTS` 指一个目录的，把现在的屏幕存成样张：带颜色转义的原样一份（`<name>.ansi`）、
     /// 去掉转义的一份（`<name>.txt`）。
     pub fn shot(&self, name: &str) {
-        let Some(dir) = std::env::var_os("LITEMIYU_SHOTS") else {
+        let Some(dir) = std::env::var_os("SAKANA_SHOTS") else {
             return;
         };
         let dir = PathBuf::from(dir);
@@ -480,7 +480,7 @@ impl Session {
         self.raw.lock().expect("锁得上").clone()
     }
 
-    /// 数据目录里的状态那一处（`LITEMIYU_HOME` 的 `state/`）。
+    /// 数据目录里的状态那一处（`SAKANA_HOME` 的 `state/`）。
     pub fn state(&self) -> PathBuf {
         lm_engine::store::paths::Paths::under(&self.data).state
     }
@@ -598,7 +598,7 @@ impl Session {
         self.send(format!("\x1b[200~{text}\x1b[201~").as_bytes());
     }
 
-    /// 数据目录（`LITEMIYU_HOME`）。
+    /// 数据目录（`SAKANA_HOME`）。
     pub fn data(&self) -> &std::path::Path {
         &self.data
     }

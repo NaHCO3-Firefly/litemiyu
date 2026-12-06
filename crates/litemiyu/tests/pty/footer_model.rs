@@ -8,7 +8,7 @@ use crate::support::{Options, Session, served};
 /// 一家两个模型，默认的聊天模型是 `chat`。按键模式写明方向键（`/model` 窗里打字就搜）。
 fn config(base_url: &str, chat: &str) -> String {
     format!(
-        "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"{base_url}\"\nkey = {{ env = \"LITEMIYU_TEST_KEY\" }}\n\n\
+        "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"{base_url}\"\nkey = {{ env = \"SAKANA_TEST_KEY\" }}\n\n\
          [providers.fake.models.\"m1\"]\nwindow = 128000\n\n[providers.fake.models.\"m2\"]\nwindow = 64000\n\n\
          [providers.fake.models.\"clinepass/cline-pass/deepseek-v4.1-flash\"]\nwindow = 64000\n\n\
          [models]\nchat = \"{chat}\"\n\n[tui]\nkeys = \"arrows\"\n"
@@ -107,7 +107,7 @@ fn a_narrow_window_drops_the_front_of_the_model_id_before_the_provider() {
 fn no_default_model_leaves_the_cell_empty_like_miyu() {
     let server = served(vec![says(&["第一句的回答"])]);
     let config = format!(
-        "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"{}\"\nkey = {{ env = \"LITEMIYU_TEST_KEY\" }}\n\n\
+        "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"{}\"\nkey = {{ env = \"SAKANA_TEST_KEY\" }}\n\n\
          [providers.fake.models.\"m1\"]\nwindow = 128000\n",
         server.base_url
     );

@@ -202,9 +202,9 @@ pub(super) fn writable_files(pid: u32) -> Vec<String> {
 /// 应急模式给的环境：地址指假服务器，模型 `m-rescue`，带 key；另加 `more`。
 pub(super) fn given(served: &Served, more: Vec<(&str, OsString)>) -> Vec<(String, OsString)> {
     let mut env = vec![
-        ("LITEMIYU_RESCUE_BASE_URL", OsString::from(&served.base_url)),
-        ("LITEMIYU_RESCUE_MODEL", OsString::from("m-rescue")),
-        ("LITEMIYU_RESCUE_API_KEY", OsString::from(KEY)),
+        ("SAKANA_RESCUE_BASE_URL", OsString::from(&served.base_url)),
+        ("SAKANA_RESCUE_MODEL", OsString::from("m-rescue")),
+        ("SAKANA_RESCUE_API_KEY", OsString::from(KEY)),
     ];
     env.extend(more);
     env.into_iter()
@@ -278,7 +278,7 @@ fn one_round(root: &Root, session: &Session, server: &Served) {
     assert!(second.contains("hello from rescue"), "工具跑了：{second}");
     assert!(second.contains("PATH=/usr/bin"), "env 跑了：{second}");
     assert!(!second.contains(KEY), "shell 里 env 看得到 key：{second}");
-    assert!(!second.contains("LITEMIYU_RESCUE"), "{second}");
+    assert!(!second.contains("SAKANA_RESCUE"), "{second}");
     assert!(!session.screen().contains(KEY));
     assert!(!String::from_utf8_lossy(&session.raw()).contains(KEY));
     session.press(b"\x04");
@@ -324,7 +324,7 @@ fn read_only_dirs_and_a_configured_provider_give_way_to_the_given_one() {
 #[test]
 fn a_broken_config_is_said_and_the_given_provider_is_used() {
     let root = Root::new("broken");
-    let config = root.at("xdg/config/litemiyu");
+    let config = root.at("xdg/config/sakana");
     std::fs::create_dir_all(&config).expect("建得了");
     std::fs::write(config.join("config.toml"), "[[[ not toml").expect("写得进");
     let server = replies();
@@ -347,11 +347,11 @@ fn an_address_and_model_without_a_key_go_without_authentication() {
     let env = vec![
         ("HOME".to_string(), root.at("nohome").into()),
         (
-            "LITEMIYU_RESCUE_BASE_URL".to_string(),
+            "SAKANA_RESCUE_BASE_URL".to_string(),
             OsString::from(&server.base_url),
         ),
         (
-            "LITEMIYU_RESCUE_MODEL".to_string(),
+            "SAKANA_RESCUE_MODEL".to_string(),
             OsString::from("m-rescue"),
         ),
     ];
@@ -393,28 +393,28 @@ fn nothing_or_only_an_address_says_what_is_missing_and_exits() {
     let (code, said) = refused(&root, &[]);
     assert_eq!(code, Some(2));
     assert!(
-        said.contains("缺少 LITEMIYU_RESCUE_BASE_URL、LITEMIYU_RESCUE_MODEL"),
+        said.contains("缺少 SAKANA_RESCUE_BASE_URL、SAKANA_RESCUE_MODEL"),
         "{said}"
     );
     assert!(said.contains("--base-url <地址>"), "说了怎么给：{said}");
     let (code, said) = refused(
         &root,
         &[
-            ("LITEMIYU_RESCUE_BASE_URL", "http://127.0.0.1:9/v1"),
-            ("LITEMIYU_RESCUE_API_KEY", KEY),
+            ("SAKANA_RESCUE_BASE_URL", "http://127.0.0.1:9/v1"),
+            ("SAKANA_RESCUE_API_KEY", KEY),
         ],
     );
     assert_eq!(code, Some(2));
-    assert!(said.contains("缺少 LITEMIYU_RESCUE_MODEL。"), "{said}");
+    assert!(said.contains("缺少 SAKANA_RESCUE_MODEL。"), "{said}");
     assert!(!said.contains(KEY), "报错里不带 key：{said}");
     let (code, said) = refused(
         &root,
         &[
-            ("LITEMIYU_RESCUE_BASE_URL", "nowhere"),
-            ("LITEMIYU_RESCUE_MODEL", "m"),
+            ("SAKANA_RESCUE_BASE_URL", "nowhere"),
+            ("SAKANA_RESCUE_MODEL", "m"),
         ],
     );
     assert_eq!(code, Some(2));
-    assert!(said.contains("LITEMIYU_RESCUE_BASE_URL 的值无效"), "{said}");
+    assert!(said.contains("SAKANA_RESCUE_BASE_URL 的值无效"), "{said}");
     assert_eq!(root.tree(), before, "进不了的也一个都不写");
 }

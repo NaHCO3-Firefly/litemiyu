@@ -15,7 +15,7 @@ fn settings(scratch: &Scratch, config: Option<&str>) -> Settings {
         std::fs::write(paths.config_file(), text).expect("写得进");
     }
     Settings::new(paths, |name| {
-        (name == "LITEMIYU_LOG").then(|| "debug".to_string())
+        (name == "SAKANA_LOG").then(|| "debug".to_string())
     })
 }
 

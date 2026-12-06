@@ -10,9 +10,9 @@ use std::path::{Path, PathBuf};
 use super::shells::{Other, Shell};
 
 /// fish 那个文件的第一行、bash 和 zsh 那一段的开头：认它是不是自己写的。
-const MARK: &str = "# >>> litemiyu shellhook >>>";
+const MARK: &str = "# >>> sakana shellhook >>>";
 /// bash、zsh 那一段的结尾。
-const END: &str = "# <<< litemiyu shellhook <<<";
+const END: &str = "# <<< sakana shellhook <<<";
 /// Miyu 的 shell 集成那一段的开头、结尾（它的 `shellhook/install.rs`）。
 const MIYU_MARK: &str = "# >>> miyu shellhook >>>";
 const MIYU_END: &str = "# <<< miyu shellhook <<<";
@@ -22,7 +22,7 @@ const OLD_MARKS: [(&str, &str); 2] = [
     ("# >>> miyu zsh hook >>>", "# <<< miyu zsh hook <<<"),
 ];
 /// 停用别家 fish 的那个文件时改成的名字后面加的这一截：`conf.d` 只读 `.fish` 结尾的，改了名就不起作用，东西还在。
-const RETIRED: &str = ".replaced-by-litemiyu";
+const RETIRED: &str = ".replaced-by-sakana";
 
 /// 装好了的一份是什么样。
 #[derive(Debug, PartialEq, Eq)]
@@ -293,7 +293,7 @@ pub fn has_program(name: &str, path: Option<&std::ffi::OsStr>) -> bool {
     })
 }
 
-/// 这一行看起来像在装 Miyu 的集成：不是注释，去掉 `litemiyu` 以后还有 `miyu`，又提到 `shell`。
+/// 这一行看起来像在装 Miyu 的集成：不是注释，去掉 `litemiyu`、`sakana` 以后还有 `miyu`，又提到 `shell`。
 fn looks_like_miyu(line: &str) -> bool {
     !line.starts_with('#')
         && line.replace("litemiyu", "").contains("miyu")
@@ -356,7 +356,7 @@ fn write(path: &Path, text: &str) -> io::Result<()> {
         fs::create_dir_all(dir)?;
     }
     let mut name = target.file_name().unwrap_or_default().to_os_string();
-    name.push(".litemiyu-shellhook.tmp");
+    name.push(".sakana-shellhook.tmp");
     let temp = target.with_file_name(name);
     fs::write(&temp, text)?;
     if let Ok(meta) = fs::metadata(&target) {

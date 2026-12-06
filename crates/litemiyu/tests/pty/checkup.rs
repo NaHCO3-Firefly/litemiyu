@@ -12,7 +12,7 @@ use super::support::{Options, Session, served};
 /// 那一条提示的开头（`resources/tui/text/zh.json` 的 `ignored.lead`）。
 const LEAD: &str = "以下内容无效，已忽略：";
 
-/// 一个临时的根：数据（`LITEMIYU_HOME`）、家、工作目录都在它下面，起来以前就放好配置和技能。用完删掉。
+/// 一个临时的根：数据（`SAKANA_HOME`）、家、工作目录都在它下面，起来以前就放好配置和技能。用完删掉。
 struct Root(PathBuf);
 
 impl Root {
@@ -35,7 +35,7 @@ impl Root {
         let paths = self.paths();
         std::fs::create_dir_all(&paths.config).expect("建得了配置那一处");
         let text = format!(
-            "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"{base_url}\"\nkey = {{ env = \"LITEMIYU_TEST_KEY\" }}\n\n\
+            "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"{base_url}\"\nkey = {{ env = \"SAKANA_TEST_KEY\" }}\n\n\
              [providers.fake.models.\"m1\"]\n\n[models]\nchat = \"fake/m1\"\n\n{more}"
         );
         std::fs::write(paths.config_file(), text).expect("写得进");
@@ -191,9 +191,9 @@ fn rescue_mode_does_not_tell() {
     root.skill("broken", "no head\n");
     let options = Options {
         env: vec![
-            ("LITEMIYU_RESCUE_BASE_URL", leak(&server.base_url)),
-            ("LITEMIYU_RESCUE_MODEL", "m1"),
-            ("LITEMIYU_RESCUE_API_KEY", "sk-rescue-not-real"),
+            ("SAKANA_RESCUE_BASE_URL", leak(&server.base_url)),
+            ("SAKANA_RESCUE_MODEL", "m1"),
+            ("SAKANA_RESCUE_API_KEY", "sk-rescue-not-real"),
         ],
         ..Options::default()
     };

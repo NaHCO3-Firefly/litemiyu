@@ -183,7 +183,7 @@ fn the_data_root_is_known_in_any_case_where_case_does_not_matter() {
     let boundary = site.boundary();
     let token = site.real("data/run/token");
     let shouting = PathBuf::from(token.to_string_lossy().to_uppercase());
-    let expected = if cfg!(target_os = "macos") {
+    let expected = if cfg!(any(target_os = "macos", windows)) {
         Zone::Forbidden
     } else {
         // 分大小写的文件系统上，那是另一个地方。
@@ -205,7 +205,7 @@ fn within_counts_the_dir_itself_and_folds_case_where_case_does_not_matter() {
     let shouting = PathBuf::from(data.to_string_lossy().to_uppercase()).join("x");
     assert_eq!(
         within(&shouting, &data),
-        cfg!(target_os = "macos"),
+        cfg!(any(target_os = "macos", windows)),
         "{}",
         shouting.display()
     );
@@ -229,7 +229,15 @@ fn this_machine_has_its_system_and_temp_dirs() {
     let boundary = Boundary::new(&places);
     let temp = std::fs::canonicalize(std::env::temp_dir()).expect("临时目录在");
     assert_eq!(boundary.zone(&temp), Zone::Writable);
-    let system = std::fs::canonicalize("/usr").expect("系统目录在");
+    #[cfg(not(windows))]
+    let system_dir = PathBuf::from("/usr");
+    #[cfg(windows)]
+    let system_dir = PathBuf::from(
+        std::env::var_os("SystemRoot")
+            .or_else(|| std::env::var_os("WINDIR"))
+            .unwrap_or_else(|| r"C:\Windows".into()),
+    );
+    let system = std::fs::canonicalize(system_dir).expect("系统目录在");
     assert_eq!(boundary.zone(&system), Zone::Readable);
 }
 
@@ -263,7 +271,18 @@ fn private_dirs_are_their_own_zone_after_the_data_root_and_added_dirs() {
 
 #[test]
 fn the_private_list_hangs_off_the_home() {
-    let home = PathBuf::from("/h");
+    #[cfg(not(windows))]
+    let (home, work, data) = (
+        PathBuf::from("/h"),
+        PathBuf::from("/w"),
+        PathBuf::from("/d"),
+    );
+    #[cfg(windows)]
+    let (home, work, data) = (
+        PathBuf::from(r"C:\h"),
+        PathBuf::from(r"C:\w"),
+        PathBuf::from(r"C:\d"),
+    );
     let private = lm_engine::fs::private_dirs(&home);
     for name in [".ssh", ".gnupg", ".claude", ".miyu"] {
         assert!(private.contains(&home.join(name)), "{name}");
@@ -272,15 +291,13 @@ fn the_private_list_hangs_off_the_home() {
     // 这个平台的浏览器配置、钥匙串也在。
     let here = if cfg!(target_os = "macos") {
         home.join("Library").join("Keychains")
+    } else if cfg!(windows) {
+        home.join("AppData").join("Roaming").join("Mozilla")
     } else {
         home.join(".mozilla")
     };
     assert!(private.contains(&here), "{}", here.display());
-    let places = Places::here(
-        PathBuf::from("/w"),
-        (PathBuf::from("/d"), PathBuf::from("/d").join("kb")),
-        Some(&home),
-    );
+    let places = Places::here(work, (data.clone(), data.join("kb")), Some(&home));
     assert_eq!(places.private, private, "照家目录拼上");
     let nowhere = Places::here(
         PathBuf::from("/w"),

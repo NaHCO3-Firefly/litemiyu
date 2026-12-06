@@ -31,7 +31,7 @@ impl Depth {
         if var("NO_COLOR").is_some_and(|v| !v.is_empty()) {
             return Self::Mono;
         }
-        if let Some(forced) = var("LITEMIYU_COLOR") {
+        if let Some(forced) = var("SAKANA_COLOR") {
             return match forced.trim().to_ascii_lowercase().as_str() {
                 "truecolor" | "24bit" => Self::True,
                 "16" => Self::Ansi16,

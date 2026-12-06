@@ -185,11 +185,11 @@ crate::settings! {
     /// models.dev 的目录怎么更新（`models.md`「对外的样子」`[models.catalog]`、「怎么走」第二条第 3 条，施工 8-7）：当场生效。
     pub struct CatalogSettings in "models.catalog" {
         /// 去取、后台更新（LM-9 起程序不带目录：第一次要用到时取）。关掉只用缓存里已有的，没有的就没有目录。环境变量
-        /// `LITEMIYU_CATALOG_UPDATE` 压过（离线的机器、测试拉起的程序）。
+        /// `SAKANA_CATALOG_UPDATE` 压过（离线的机器、测试拉起的程序）。
         update: bool = true {
             kind: bool,
             layers: [System],
-            env: "LITEMIYU_CATALOG_UPDATE",
+            env: "SAKANA_CATALOG_UPDATE",
             applies: now,
             ui: { page: "models", group: "catalog", control: toggle },
         },

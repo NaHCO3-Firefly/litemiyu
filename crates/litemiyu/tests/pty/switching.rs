@@ -38,7 +38,7 @@ fn two(body: &str) -> String {
 /// 等子代理状态行里列着 `n` 个在等 `go` 的子代理（它们自己的话都落了盘）。
 fn waiting_for_go(session: &Session, n: usize) {
     // 量的时候大的那一个要跑几百步，等得久。
-    let most = match std::env::var_os("LITEMIYU_SWITCH_TIMES") {
+    let most = match std::env::var_os("SAKANA_SWITCH_TIMES") {
         Some(_) => 900,
         None => 30,
     };
@@ -266,7 +266,7 @@ fn sized(body: &str) -> String {
 
 /// 大的子会话跑几步（一步一段话、一条命令、一个结果：上千条）；不量的时候跑得和小的一样多。
 fn big() -> usize {
-    match std::env::var_os("LITEMIYU_SWITCH_TIMES") {
+    match std::env::var_os("SAKANA_SWITCH_TIMES") {
         Some(_) => 400,
         None => 6,
     }
@@ -300,9 +300,9 @@ fn spread(mut times: Vec<f64>) -> String {
 
 #[test]
 fn switch_times() {
-    // 量尺（第十九趟）：设了 `LITEMIYU_SWITCH_TIMES=<遍数>` 才量，按 `Enter` 到切过去的正文画出来的毫秒数照遍数印出来；
+    // 量尺（第十九趟）：设了 `SAKANA_SWITCH_TIMES=<遍数>` 才量，按 `Enter` 到切过去的正文画出来的毫秒数照遍数印出来；
     // 没设的只走一遍小的进出，当一条普通的测试。
-    let rounds: usize = std::env::var("LITEMIYU_SWITCH_TIMES")
+    let rounds: usize = std::env::var("SAKANA_SWITCH_TIMES")
         .ok()
         .and_then(|n| n.parse().ok())
         .unwrap_or(0);

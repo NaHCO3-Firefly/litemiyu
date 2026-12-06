@@ -17,7 +17,7 @@ const CTRL_C: &[u8] = b"\x03";
 /// 一家供应商、两个模型（`m1` 是默认的，有三档思考程度）；`tui` 是 `[tui]` 底下写的（空的不写这一段）。
 fn config(base_url: &str, tui: &str) -> String {
     let mut config = format!(
-        "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"{base_url}\"\nkey = {{ env = \"LITEMIYU_TEST_KEY\" }}\n\n\
+        "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"{base_url}\"\nkey = {{ env = \"SAKANA_TEST_KEY\" }}\n\n\
          [providers.fake.models.\"m1\"]\nwindow = 128000\nreasoning = [\"low\", \"medium\", \"high\"]\n\n\
          [providers.fake.models.\"m2\"]\nwindow = 64000\n\n[models]\nchat = \"fake/m1\"\n"
     );

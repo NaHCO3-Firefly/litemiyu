@@ -138,10 +138,10 @@ fn reopens(fork: bool, first: &str, kept: &str) {
             .env_clear()
             .env("PATH", "/usr/bin:/bin")
             .env("LANG", "zh_CN.UTF-8")
-            .env("LITEMIYU_HOME", session.data())
+            .env("SAKANA_HOME", session.data())
             .env("HOME", home.join("home"))
-            .env("LITEMIYU_TEST_KEY", "sk-test")
-            .env("LITEMIYU_CATALOG_UPDATE", "false")
+            .env("SAKANA_TEST_KEY", "sk-test")
+            .env("SAKANA_CATALOG_UPDATE", "false")
             .current_dir(session.work());
         crate::cli::run(&mut command, Input::Null)
     };

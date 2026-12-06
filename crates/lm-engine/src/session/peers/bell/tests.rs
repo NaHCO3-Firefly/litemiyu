@@ -49,7 +49,7 @@ impl Root {
 
     /// 自己在 tmp 下的目录。
     fn own(&self) -> PathBuf {
-        self.0.join("tmp").join(format!("litemiyu-{}", euid()))
+        self.0.join("tmp").join(format!("sakana-{}", euid()))
     }
 }
 
@@ -84,7 +84,7 @@ fn a_private_runtime_dir_comes_first_and_rings() {
         .expect("有名字")
         .to_string_lossy();
     assert!(
-        file.starts_with("litemiyu-") && file.ends_with(".sock") && file.len() == 9 + 16 + 5,
+        file.starts_with("sakana-") && file.ends_with(".sock") && file.len() == 7 + 16 + 5,
         "{file}"
     );
     assert_eq!(mode(&bound.placed.path), 0o600, "别人不可写");
@@ -316,7 +316,7 @@ fn binding_clears_bells_nobody_listens_on_in_both_places() {
         .create(root.own())
         .expect("建得了");
     let run = root.0.join("run");
-    let in_run = stale_at(&run, &format!("litemiyu-{}.sock", hex(1)));
+    let in_run = stale_at(&run, &format!("sakana-{}.sock", hex(1)));
     let in_own = stale_at(&root.own(), &format!("{}.sock", hex(2)));
     let bound = bind(&root.bell(), &root.session()).expect("绑得上");
     assert!(!in_run.exists(), "运行时目录里没人听的删掉");
@@ -331,27 +331,27 @@ fn binding_leaves_live_bells_and_other_files_alone() {
     let root = Root::new();
     let run = root.0.join("run");
     // 有人在听的。
-    let live = run.join(format!("litemiyu-{}.sock", hex(1)));
+    let live = run.join(format!("sakana-{}.sock", hex(1)));
     let listening = UnixDatagram::bind(&live).expect("绑得上");
     listening.set_nonblocking(true).expect("设得了");
     // 名字对、不是套接字的：普通文件、目录、指向一个没人听的套接字的链接。
-    let file = run.join(format!("litemiyu-{}.sock", hex(2)));
+    let file = run.join(format!("sakana-{}.sock", hex(2)));
     fs::write(&file, "").expect("写得进");
-    let folder = run.join(format!("litemiyu-{}.sock", hex(3)));
+    let folder = run.join(format!("sakana-{}.sock", hex(3)));
     fs::create_dir(&folder).expect("建得了");
     let target = stale_at(&root.0, "elsewhere.sock");
-    let link = run.join(format!("litemiyu-{}.sock", hex(4)));
+    let link = run.join(format!("sakana-{}.sock", hex(4)));
     std::os::unix::fs::symlink(&target, &link).expect("建得了链接");
     // 名字不对的没人听的套接字：别的进程换门铃时旁边那个临时名字（`<地址>.<进程号>`）、大写、长短不对、别的程序的。
     let names = [
-        format!("litemiyu-{}.sock.4242", hex(5)),
-        format!("litemiyu-{}.sock", hex(6).to_uppercase().replace('0', "A")),
-        format!("litemiyu-{}.sock", &hex(7)[1..]),
+        format!("sakana-{}.sock.4242", hex(5)),
+        format!("sakana-{}.sock", hex(6).to_uppercase().replace('0', "A")),
+        format!("sakana-{}.sock", &hex(7)[1..]),
         "other-0000000000000008.sock".to_owned(),
     ];
     let odd: Vec<PathBuf> = names.iter().map(|name| stale_at(&run, name)).collect();
     // 连都连不上的（没有写权限）：判不了有没有人在听，不动。属主不是自己的做不出来（要 root），拿它代替「别人的」。
-    let shut = stale_at(&run, &format!("litemiyu-{}.sock", hex(9)));
+    let shut = stale_at(&run, &format!("sakana-{}.sock", hex(9)));
     fs::set_permissions(&shut, fs::Permissions::from_mode(0o000)).expect("改得了");
     let bound = bind(&root.bell(), &root.session()).expect("绑得上");
     for path in [&live, &file, &folder, &link, &target]
@@ -380,15 +380,14 @@ fn a_crowded_folder_is_cleared_a_part_at_a_time() {
     let run = root.0.join("run");
     let total = SWEEP as u64 + 36;
     for n in 0..total {
-        stale_at(&run, &format!("litemiyu-{}.sock", hex(0x100 + n)));
+        stale_at(&run, &format!("sakana-{}.sock", hex(0x100 + n)));
     }
     let left = || {
         fs::read_dir(&run)
             .expect("在")
             .filter(|entry| {
                 let name = entry.as_ref().expect("读得了").file_name();
-                name.to_string_lossy()
-                    .starts_with("litemiyu-00000000000001")
+                name.to_string_lossy().starts_with("sakana-00000000000001")
             })
             .count()
     };
@@ -405,11 +404,11 @@ fn only_sockets_of_the_same_owner_are_cleared() {
     // 属主不是自己的做不出来（要 root）：照别的用户的编号去清，自己的文件对那个用户来说就是别人的。
     let root = Root::new();
     let run = root.0.join("run");
-    let path = stale_at(&run, &format!("litemiyu-{}.sock", hex(1)));
+    let path = stale_at(&run, &format!("sakana-{}.sock", hex(1)));
     let mut budget = SWEEP;
-    clear(&run, "litemiyu-", euid() + 1, None, &mut budget);
+    clear(&run, "sakana-", euid() + 1, None, &mut budget);
     assert!(path.exists(), "属主不对的不动");
     assert_eq!(budget, SWEEP - 1, "看过了，算一个");
-    clear(&run, "litemiyu-", euid(), None, &mut budget);
+    clear(&run, "sakana-", euid(), None, &mut budget);
     assert!(!path.exists(), "自己的删掉");
 }

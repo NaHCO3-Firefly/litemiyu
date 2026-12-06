@@ -66,7 +66,7 @@ x86_64-unknown-linux-gnu 默认用的就是它），不另装 lld。`--no-pie` �
       [--daily new,continue] [--no-https] [--no-herdr] [--no-shell] [--no-catalog]
 产物：<crate 目录>/target-ordered/<三元组>/release/<程序名>，清单在 <crate 目录>/target-ordered/order.txt，只读数据的排法在
 旁边的 hot.ld，链接地图在 link.map；
-设了 LITEMIYU_ORDER_TARGET 就编在它指的目录里。
+设了 SAKANA_ORDER_TARGET 就编在它指的目录里。
 """
 
 import argparse
@@ -223,8 +223,8 @@ def load_base(pid, binary):
 
 # 模拟器里等输入框、等回答最多等多久（秒）。录轨迹时模拟器每跑一块写一行，一段剧本的轨迹有 9 GB 上下，这边边读边认，
 # 读得慢了模拟器跟着等：120 秒不够（以前落盘时盘慢的机器也是），量尺还没开始量就退出。只是等多久，不改剧本、不改量法；
-# `LITEMIYU_ORDER_WAIT` 能改。
-WAIT = float(os.environ.get("LITEMIYU_ORDER_WAIT", "600"))
+# `SAKANA_ORDER_WAIT` 能改。
+WAIT = float(os.environ.get("SAKANA_ORDER_WAIT", "600"))
 # 说了一句以后假服务器等几秒再回（秒）：真的模型总要等一会儿，等着时画的转圈、计时、闪的字那几个函数立刻回的话时录时不录
 # （2026-11-16 量到：一次没录到，九个小函数散在清单以外，各带进一片邻居，发过消息多了 0.2–0.3 MB）。
 ANSWER_DELAY = 2.0
@@ -323,7 +323,7 @@ def read_data(binary, map_file, catalog, said):
         fresh = os.path.join(root, "fresh")
         home = os.path.join(fresh, "home")
         os.makedirs(home)
-        names, _, note = rodata.read(binary, map_file, {"LITEMIYU_HOME": os.path.join(fresh, "data"), "HOME": home})
+        names, _, note = rodata.read(binary, map_file, {"SAKANA_HOME": os.path.join(fresh, "data"), "HOME": home})
         runs.append(names)
         notes.append(note)
         if said:
@@ -555,7 +555,7 @@ def run_in_shell(binary, qemu, pipe, env, root, settle, said):
         # 新的前台：先交几样（印回报、不是改过的、前台的进程组、没有提前敲的字），等它说收下了。它自己就是那个伪终端的
         # 前台进程组，进程组写它自己的。
         again = socket.socket(socket.AF_UNIX)
-        again.connect(os.path.join(pty_run.runtime_of(pid), f"litemiyu-shellhook-{token}.sock"))
+        again.connect(os.path.join(pty_run.runtime_of(pid), f"sakana-shellhook-{token}.sock"))
         hello = f"1\x000\x00{pid}\x00".encode()
         again.sendall(b"H" + struct.pack("<I", len(hello)) + hello)
         again.settimeout(WAIT)
@@ -674,7 +674,7 @@ def main():
     args = parser.parse_args()
     crate = os.path.abspath(args.crate)
     # 工作区里的 crate 编进工作区自己的 target 下面；单独的空壳编在它自己旁边。
-    ordered_dir = os.environ.get("LITEMIYU_ORDER_TARGET") or os.path.join(crate, "target-ordered")
+    ordered_dir = os.environ.get("SAKANA_ORDER_TARGET") or os.path.join(crate, "target-ordered")
     order_file = os.path.join(ordered_dir, "order.txt")
     map_file = os.path.join(ordered_dir, "link.map")
     hot_file = os.path.join(ordered_dir, "hot.ld")

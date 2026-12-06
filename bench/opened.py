@@ -5,7 +5,7 @@
 - 会话照 `history.py` 的办法造（`history make`，128k、1M 两种窗口，十轮、一万轮各一个；造过的不重造，数据根默认在
   `~/.cache/litemiyu-opened`）。
 - 每次量在会话数据根的一份拷贝上（btrfs 上照 reflink 拷，不多写盘）：拷贝里摆上配置（供应商指一个不连的本机地址，不发消息），
-  `LITEMIYU_HOME` 指它，不碰家目录、不连外网，量完删掉。
+  `SAKANA_HOME` 指它，不碰家目录、不连外网，量完删掉。
 - 程序同 `measure.py`：拷进 /tmp（tmpfs）下自己建的临时目录再起，160×45 的伪终端，套 systemd-run 的内存上限（2G，不许换出）。
 - 走打开旧会话的入口（`/sessions`、`Enter` 选列表里唯一的那一个），等最底下那句回答画出来、接着画到 0.5 秒没有新的一帧，
   最后一帧画完算「打开到画出底下」（第十二趟改：每一轮的回答是同一句，边读边交的程序看到它不等于到底了），再敲两个字
@@ -14,7 +14,7 @@
 - `--scroll`（只印不判，三次里只第一次翻）：量完接着从底往上一屏屏翻（PgUp，每下等这一帧画完再按下一下）到顶、再翻回底（PgDn），闲下来再量；
   印每翻一屏到这一帧画完的毫秒（中位数、九成、最慢）。
 - `--long N`（只印不判）：新会话里连着说 N 轮带工具的话（`rescue.py --long --normal` 的那一段），每轮涨多少。
-- `--keep N|all`：照环境变量 `LITEMIYU_KEEP_SCREENS` 让程序留几屏（不给的照程序发版的样子），对照全留和只留几屏用。
+- `--keep N|all`：照环境变量 `SAKANA_KEEP_SCREENS` 让程序留几屏（不给的照程序发版的样子），对照全留和只留几屏用。
 - 判红线 5（2026-11-13 定，界面线第十一趟）：表后每种窗口印一行「过 / 超」，照最多那一档轮数比最少那一档的「PSS 多出」
   （三次的中位数）对 20 MB（2026-11-13 项目主人定：整个程序不过 20 MB，引擎那一半不过 1 MB 由 history.py 那一档看）；有超的退出码是 1。`cargo xtask measure` 不带它（第一次要造会话，1M 那份七分多钟），单独跑。
 
@@ -68,7 +68,7 @@ def copy_root(made, place):
     os.remove(os.path.join(root, "made.json"))
     env = fake_model.home(root, "http://127.0.0.1:9/v1")
     if KEEP is not None:
-        env["LITEMIYU_KEEP_SCREENS"] = KEEP
+        env["SAKANA_KEEP_SCREENS"] = KEEP
     return env
 
 

@@ -131,7 +131,7 @@ async fn without_a_runtime_dir_the_bell_goes_to_an_own_folder_under_tmp() {
     let b_models = script([]).answers(|_| Play::Says("收到。"));
     let b = home.create_as(&b_models, &base_system(), full(&home)).await;
     let uid = std::fs::metadata(&home.scratch.0).expect("在").uid();
-    let folder = home.root.bell.tmp.join(format!("litemiyu-{uid}"));
+    let folder = home.root.bell.tmp.join(format!("sakana-{uid}"));
     let meta = std::fs::symlink_metadata(&folder).expect("建了自己的目录");
     assert_eq!(meta.permissions().mode() & 0o777, 0o700);
     let spots = bell_spots(&home.root, b.id());
@@ -141,17 +141,17 @@ async fn without_a_runtime_dir_the_bell_goes_to_an_own_folder_under_tmp() {
     until_heard(&home, b.id(), &a, "退到 tmp", RUNG).await;
 }
 
-/// 测试自己的「`/tmp`」：`litemiyu-<uid>` 被别人抢先建了、权限宽。
+/// 测试自己的「`/tmp`」：`sakana-<uid>` 被别人抢先建了、权限宽。
 fn hijacked(home: &Home) -> PathBuf {
     let tmp = home.scratch.0.join("tmp");
     let uid = std::fs::metadata(&home.scratch.0).expect("在").uid();
     std::fs::DirBuilder::new()
         .recursive(true)
         .mode(0o777)
-        .create(tmp.join(format!("litemiyu-{uid}")))
+        .create(tmp.join(format!("sakana-{uid}")))
         .expect("建得了");
     std::fs::set_permissions(
-        tmp.join(format!("litemiyu-{uid}")),
+        tmp.join(format!("sakana-{uid}")),
         std::fs::Permissions::from_mode(0o777),
     )
     .expect("改得了");
@@ -205,13 +205,13 @@ async fn opening_a_session_clears_bells_nobody_listens_on() {
     // 建会话那一刻（LM-14）顺手清运行时目录里别的会话崩溃留下的套接字：没人听的删，有人听的、名字不对的、不是套接字的不动。
     let home = Home::new();
     let run = home.scratch.0.join("run");
-    let stale = run.join("litemiyu-00000000000000a1.sock");
+    let stale = run.join("sakana-00000000000000a1.sock");
     drop(UnixDatagram::bind(&stale).expect("绑得上"));
-    let heard_at = run.join("litemiyu-00000000000000a2.sock");
+    let heard_at = run.join("sakana-00000000000000a2.sock");
     let listening = UnixDatagram::bind(&heard_at).expect("绑得上");
-    let beside = run.join("litemiyu-00000000000000a3.sock.4242");
+    let beside = run.join("sakana-00000000000000a3.sock.4242");
     drop(UnixDatagram::bind(&beside).expect("绑得上"));
-    let file = run.join("litemiyu-00000000000000a4.sock");
+    let file = run.join("sakana-00000000000000a4.sock");
     std::fs::write(&file, "").expect("写得进");
     let b = home
         .create_as(&script([]), &base_system(), full(&home))

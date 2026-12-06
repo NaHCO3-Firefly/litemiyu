@@ -93,6 +93,20 @@ fn serve(reply: fn(&str) -> String) -> String {
                 head.push(byte[0]);
             }
             let head = String::from_utf8_lossy(&head).into_owned();
+            // 把请求体读完再回、再关：Windows Winsock 上带着未读请求体关套接字会发出 TCP RST（10054）。
+            let content_len = head
+                .lines()
+                .find_map(|line| {
+                    let (name, value) = line.split_once(':')?;
+                    name.eq_ignore_ascii_case("content-length")
+                        .then(|| value.trim().parse::<usize>().ok())
+                        .flatten()
+                })
+                .unwrap_or(0);
+            if content_len > 0 {
+                let mut body = vec![0u8; content_len];
+                if stream.read_exact(&mut body).is_err() {}
+            }
             if stream.write_all(reply(&head).as_bytes()).is_err() {}
         }
     });

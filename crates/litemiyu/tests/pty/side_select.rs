@@ -12,7 +12,7 @@ const SIDE: u16 = 160 - 38;
 /// 有价格的配置：侧边栏的用量那一段有「花费」一行（同 `sidebar.rs`）。
 fn priced(base_url: &str) -> String {
     format!(
-        "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"{base_url}\"\nlocal = false\nkey = {{ env = \"LITEMIYU_TEST_KEY\" }}\n\n\
+        "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"{base_url}\"\nlocal = false\nkey = {{ env = \"SAKANA_TEST_KEY\" }}\n\n\
          [providers.fake.models.\"m1\"]\nwindow = 128000\nprice = {{ input = 2000.0, output = 10000.0 }}\n\n[models]\nchat = \"fake/m1\"\n"
     )
 }

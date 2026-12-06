@@ -235,7 +235,7 @@
       "no session log": "The session log doesn't exist",
       "the session log has no session.created": "The session log is missing its first record",
       "session.created not stored; the session stopped": "The session stopped before it was created",
-      "no place for the data: neither LITEMIYU_HOME nor HOME is set": "Nowhere to keep data: neither LITEMIYU_HOME nor HOME is set",
+      "no place for the data: neither SAKANA_HOME nor HOME is set": "Nowhere to keep data: neither SAKANA_HOME nor HOME is set",
       "changed while writing": "The file changed while it was being written",
       "config.toml kept changing while saving": "config.toml kept changing while it was being saved",
       "not UTF-8": "The file is not UTF-8",
@@ -765,12 +765,12 @@
       "  sakana --version    print the version and exit (also -V)",
       "",
       "Rescue provider (command-line options override the environment, and both\noverride the config; with none given, models.chat from the config is used):",
-      "  LITEMIYU_RESCUE_BASE_URL  --base-url <url>   provider address; the driver adds\n                            the path (e.g. https://api.deepseek.com/v1)",
-      "  LITEMIYU_RESCUE_MODEL     --model <name>     model name",
-      "  LITEMIYU_RESCUE_API       --api <api>        openai-chat (default), anthropic,\n                                               openai-responses",
-      "  LITEMIYU_RESCUE_API_KEY   (environment only) key; without it requests carry\n                                               no authentication",
+      "  SAKANA_RESCUE_BASE_URL    --base-url <url>   provider address; the driver adds\n                            the path (e.g. https://api.deepseek.com/v1)",
+      "  SAKANA_RESCUE_MODEL       --model <name>     model name",
+      "  SAKANA_RESCUE_API         --api <api>        openai-chat (default), anthropic,\n                                               openai-responses",
+      "  SAKANA_RESCUE_API_KEY     (environment only) key; without it requests carry\n                                               no authentication",
       "",
-      "Example: LITEMIYU_RESCUE_API_KEY=sk-… sakana --rescue \\\n        --base-url https://api.deepseek.com/v1 --model deepseek-chat"
+      "Example: SAKANA_RESCUE_API_KEY=sk-… sakana --rescue \\\n        --base-url https://api.deepseek.com/v1 --model deepseek-chat"
     ]
   }
 }

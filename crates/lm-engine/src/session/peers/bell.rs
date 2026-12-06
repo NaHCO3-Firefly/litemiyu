@@ -96,7 +96,7 @@ mod imp {
         if let Some(runtime) = bell.runtime.as_deref()
             && fs::metadata(runtime).is_ok_and(|meta| private(&meta, uid))
         {
-            clear(runtime, "litemiyu-", uid, mine, &mut budget);
+            clear(runtime, "sakana-", uid, mine, &mut budget);
         }
         if let Some(own) = own_folder(&bell.tmp, uid, false) {
             clear(&own, "", uid, mine, &mut budget);
@@ -218,7 +218,7 @@ mod imp {
     fn runtime_spot(bell: &Bell, name: &str, uid: u32) -> Option<PathBuf> {
         let runtime = bell.runtime.as_deref()?;
         let meta = fs::metadata(runtime).ok()?;
-        let path = runtime.join(format!("litemiyu-{name}.sock"));
+        let path = runtime.join(format!("sakana-{name}.sock"));
         (private(&meta, uid) && path.as_os_str().len() <= MAX_PATH).then_some(path)
     }
 
@@ -228,10 +228,10 @@ mod imp {
         (path.as_os_str().len() <= MAX_PATH).then_some(path)
     }
 
-    /// `tmp` 下自己的目录 `litemiyu-<uid>`：`create` 的没有就照 0700 建；照 `lstat` 核对是目录、属主是 `uid`、别人没有权限，
+    /// `tmp` 下自己的目录 `sakana-<uid>`：`create` 的没有就照 0700 建；照 `lstat` 核对是目录、属主是 `uid`、别人没有权限，
     /// 不是的交回 `None`。
     pub(crate) fn own_folder(tmp: &Path, uid: u32, create: bool) -> Option<PathBuf> {
-        let folder = tmp.join(format!("litemiyu-{uid}"));
+        let folder = tmp.join(format!("sakana-{uid}"));
         if create {
             match fs::DirBuilder::new().mode(0o700).create(&folder) {
                 Err(error) if error.kind() != std::io::ErrorKind::AlreadyExists => return None,

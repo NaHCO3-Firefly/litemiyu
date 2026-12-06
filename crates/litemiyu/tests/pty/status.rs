@@ -17,7 +17,7 @@ fn config(base_url: &str, model: &str) -> String {
 /// 底栏写 `$0.00`）；这里写明不是本机的，没写价格就是「没有价格」。
 fn priced(base_url: &str, model: &str, more: &str) -> String {
     format!(
-        "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"{base_url}\"\nlocal = false\nkey = {{ env = \"LITEMIYU_TEST_KEY\" }}\n\n\
+        "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"{base_url}\"\nlocal = false\nkey = {{ env = \"SAKANA_TEST_KEY\" }}\n\n\
          [providers.fake.models.\"{model}\"]\nwindow = 128000\n{more}\n[models]\nchat = \"fake/{model}\"\n"
     )
 }

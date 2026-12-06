@@ -235,7 +235,7 @@
       "no session log": "会话日志不存在",
       "the session log has no session.created": "会话日志缺少开头的记录",
       "session.created not stored; the session stopped": "会话已停止，没有创建成功",
-      "no place for the data: neither LITEMIYU_HOME nor HOME is set": "找不到存放数据的位置：LITEMIYU_HOME 和 HOME 都没有设置",
+      "no place for the data: neither SAKANA_HOME nor HOME is set": "找不到存放数据的位置：SAKANA_HOME 和 HOME 都没有设置",
       "changed while writing": "写入时文件被其他程序修改",
       "config.toml kept changing while saving": "保存时 config.toml 一直在被其他程序修改",
       "not UTF-8": "文件不是 UTF-8 编码",
@@ -765,12 +765,12 @@
       "  sakana --version    显示版本后退出（也可以写 -V）",
       "",
       "应急模式的供应商（命令行选项覆盖环境变量，两者都覆盖配置；\n都未提供时使用配置中的 models.chat）：",
-      "  LITEMIYU_RESCUE_BASE_URL  --base-url <地址>  供应商的地址，路径由驱动补在后面\n                            （例如 https://api.deepseek.com/v1）",
-      "  LITEMIYU_RESCUE_MODEL     --model <名字>     模型名",
-      "  LITEMIYU_RESCUE_API       --api <接口>       openai-chat（默认）、anthropic、\n                                               openai-responses",
-      "  LITEMIYU_RESCUE_API_KEY   （仅环境变量）     密钥；未提供时请求不带认证",
+      "  SAKANA_RESCUE_BASE_URL    --base-url <地址>  供应商的地址，路径由驱动补在后面\n                            （例如 https://api.deepseek.com/v1）",
+      "  SAKANA_RESCUE_MODEL       --model <名字>     模型名",
+      "  SAKANA_RESCUE_API         --api <接口>       openai-chat（默认）、anthropic、\n                                               openai-responses",
+      "  SAKANA_RESCUE_API_KEY     （仅环境变量）     密钥；未提供时请求不带认证",
       "",
-      "例如：LITEMIYU_RESCUE_API_KEY=sk-… sakana --rescue \\\n        --base-url https://api.deepseek.com/v1 --model deepseek-chat"
+      "例如：SAKANA_RESCUE_API_KEY=sk-… sakana --rescue \\\n        --base-url https://api.deepseek.com/v1 --model deepseek-chat"
     ]
   }
 }

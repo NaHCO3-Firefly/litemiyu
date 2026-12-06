@@ -129,11 +129,11 @@ fn a_terminal_on_stdin_is_not_asked_either() {
         ("PATH", "/usr/bin:/bin"),
         ("LANG", "zh_CN.UTF-8"),
         ("TERM", "xterm-256color"),
-        ("LITEMIYU_TEST_KEY", "sk-test"),
+        ("SAKANA_TEST_KEY", "sk-test"),
     ] {
         command.env(key, value);
     }
-    command.env("LITEMIYU_HOME", &home.data);
+    command.env("SAKANA_HOME", &home.data);
     command.env("HOME", &home.home);
     let child = pty.slave.spawn_command(command).expect("起得来");
     drop(pty.slave);

@@ -31,7 +31,7 @@ lm_kernel::settings! {
         level: String = "info" {
             kind: option ["error", "warn", "info", "debug", "trace", "off"],
             layers: [System],
-            env: "LITEMIYU_LOG",
+            env: "SAKANA_LOG",
             applies: now,
             ui: { page: "advanced", group: "log", control: select },
         },

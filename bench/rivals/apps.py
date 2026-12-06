@@ -96,7 +96,7 @@ class LiteMiyu(App):
         return {**super().env(), "FAKE_KEY": "fake"}
 
     def template(self):
-        _write(f"{self.p['home']}/.config/litemiyu/config.toml", f"""[providers.fake]
+        _write(f"{self.p['home']}/.config/sakana/config.toml", f"""[providers.fake]
 driver = "openai-chat"
 base_url = "{self.url}/v1"
 key = {{ env = "FAKE_KEY" }}

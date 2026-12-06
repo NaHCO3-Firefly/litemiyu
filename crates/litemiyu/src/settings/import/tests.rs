@@ -335,7 +335,10 @@ fn a_missing_empty_or_old_config_says_so() {
         said.starts_with("Miyu 的数据目录中没有配置文件："),
         "{said}"
     );
-    assert!(said.ends_with("etc/config.toml"), "{said}");
+    assert!(
+        said.replace('\\', "/").ends_with("etc/config.toml"),
+        "{said}"
+    );
 
     scratch.config("");
     assert_eq!(status(&scratch.import()).0, "Miyu 的配置中没有供应商");

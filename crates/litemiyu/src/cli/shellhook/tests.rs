@@ -118,7 +118,7 @@ fn targets_follow_xdg_and_zdotdir() {
     };
     assert_eq!(
         Shell::Fish.target(&env),
-        Some(PathBuf::from("/c/fish/conf.d/litemiyu-shellhook.fish"))
+        Some(PathBuf::from("/c/fish/conf.d/sakana-shellhook.fish"))
     );
     assert_eq!(Shell::Bash.target(&env), Some(PathBuf::from("/h/.bashrc")));
     assert_eq!(Shell::Zsh.target(&env), Some(PathBuf::from("/z/.zshrc")));
@@ -126,7 +126,7 @@ fn targets_follow_xdg_and_zdotdir() {
     assert_eq!(
         Shell::Fish.target(&bare),
         Some(PathBuf::from(
-            "/h/.config/fish/conf.d/litemiyu-shellhook.fish"
+            "/h/.config/fish/conf.d/sakana-shellhook.fish"
         ))
     );
     assert_eq!(Shell::Zsh.target(&bare), Some(PathBuf::from("/h/.zshrc")));
@@ -137,10 +137,10 @@ fn targets_follow_xdg_and_zdotdir() {
 fn a_fish_file_we_did_not_write_is_never_touched() {
     // 坑 A3。
     let dir = Dir::new("foreign");
-    let path = dir.0.join("litemiyu-shellhook.fish");
+    let path = dir.0.join("sakana-shellhook.fish");
     fs::write(&path, "# 自己写的\n").unwrap();
     assert_eq!(
-        install_at(Shell::Fish, &path, Path::new("/x/litemiyu")).unwrap(),
+        install_at(Shell::Fish, &path, Path::new("/x/sakana")).unwrap(),
         Done::Foreign
     );
     assert!(!uninstall_at(Shell::Fish, &path).unwrap());
@@ -151,8 +151,8 @@ fn a_fish_file_we_did_not_write_is_never_touched() {
 #[test]
 fn fish_installs_updates_and_removes_its_own_file() {
     let dir = Dir::new("fish");
-    let path = dir.0.join("conf.d/litemiyu-shellhook.fish");
-    let program = Path::new("/opt/it's/litemiyu");
+    let path = dir.0.join("conf.d/sakana-shellhook.fish");
+    let program = Path::new("/opt/it's/sakana");
     assert_eq!(found(Shell::Fish, &path).unwrap(), Found::Missing);
     assert_eq!(
         install_at(Shell::Fish, &path, program).unwrap(),
@@ -163,7 +163,7 @@ fn fish_installs_updates_and_removes_its_own_file() {
         Found::Ours(Some(program.to_path_buf())),
         "带引号的路径照原样读回来"
     );
-    let other = Path::new("/new/litemiyu");
+    let other = Path::new("/new/sakana");
     assert_eq!(
         install_at(Shell::Fish, &path, other).unwrap(),
         Done::Updated
@@ -184,11 +184,11 @@ fn rc_files_keep_everything_around_the_block() {
         let dir = Dir::new(shell.name());
         let path = dir.0.join("rc");
         fs::write(&path, "alias ll='ls -l'").unwrap();
-        let program = Path::new("/opt/it's/litemiyu");
+        let program = Path::new("/opt/it's/sakana");
         assert_eq!(install_at(shell, &path, program).unwrap(), Done::Installed);
         let text = fs::read_to_string(&path).unwrap();
         assert!(
-            text.starts_with("alias ll='ls -l'\n# >>> litemiyu shellhook >>>"),
+            text.starts_with("alias ll='ls -l'\n# >>> sakana shellhook >>>"),
             "{text}"
         );
         assert_eq!(
@@ -197,17 +197,17 @@ fn rc_files_keep_everything_around_the_block() {
         );
         fs::write(&path, format!("{text}export A=1\n")).unwrap();
         assert_eq!(
-            install_at(shell, &path, Path::new("/b/litemiyu")).unwrap(),
+            install_at(shell, &path, Path::new("/b/sakana")).unwrap(),
             Done::Updated
         );
         let text = fs::read_to_string(&path).unwrap();
         assert_eq!(
-            text.matches("litemiyu shellhook >>>").count(),
+            text.matches("sakana shellhook >>>").count(),
             1,
             "换掉，不再加一段"
         );
         assert!(
-            text.ends_with("<<< litemiyu shellhook <<<\nexport A=1\n"),
+            text.ends_with("<<< sakana shellhook <<<\nexport A=1\n"),
             "{text}"
         );
         assert!(uninstall_at(shell, &path).unwrap());
@@ -227,7 +227,7 @@ fn a_symlinked_rc_file_stays_a_symlink() {
     fs::write(&real, "# mine\n").unwrap();
     let link = dir.0.join(".bashrc");
     std::os::unix::fs::symlink(&real, &link).unwrap();
-    install_at(Shell::Bash, &link, Path::new("/x/litemiyu")).unwrap();
+    install_at(Shell::Bash, &link, Path::new("/x/sakana")).unwrap();
     assert!(
         fs::symlink_metadata(&link)
             .unwrap()
@@ -237,7 +237,7 @@ fn a_symlinked_rc_file_stays_a_symlink() {
     assert!(
         fs::read_to_string(&real)
             .unwrap()
-            .contains("litemiyu shellhook")
+            .contains("sakana shellhook")
     );
 }
 
@@ -245,20 +245,20 @@ fn a_symlinked_rc_file_stays_a_symlink() {
 fn the_program_is_recorded_by_its_link_on_path_not_its_versioned_real_path() {
     // 坑 A6。
     let dir = Dir::new("on-path");
-    let cellar = dir.0.join("Cellar/litemiyu/2026.11.0/bin");
+    let cellar = dir.0.join("Cellar/sakana/2026.11.0/bin");
     let bin = dir.0.join("bin");
     let old = dir.0.join("old");
     for made in [&cellar, &bin, &old] {
         fs::create_dir_all(made).unwrap();
     }
-    let real = cellar.join("litemiyu");
+    let real = cellar.join("sakana");
     fs::write(&real, "new").unwrap();
-    fs::write(old.join("litemiyu"), "old").unwrap();
-    std::os::unix::fs::symlink(&real, bin.join("litemiyu")).unwrap();
+    fs::write(old.join("sakana"), "old").unwrap();
+    std::os::unix::fs::symlink(&real, bin.join("sakana")).unwrap();
     let path = std::env::join_paths([&old, &bin]).unwrap();
     assert_eq!(
         on_path(&real, Some(&path)),
-        Some(bin.join("litemiyu")),
+        Some(bin.join("sakana")),
         "PATH 上前面那个不是同一个文件，不算"
     );
     assert_eq!(
@@ -379,8 +379,8 @@ fn every_script_calls_the_recorded_program_and_parses() {
 #[test]
 fn the_fish_script_hands_sentences_over_without_a_flash() {
     // 坑 S2：清空输入行和重放包在同一段同步输出里。
-    let text = script::render(Shell::Fish, Path::new("/x/litemiyu"));
-    let hand = &text[text.find("function __litemiyu_hand_to_ai").unwrap()..];
+    let text = script::render(Shell::Fish, Path::new("/x/sakana"));
+    let hand = &text[text.find("function __sakana_hand_to_ai").unwrap()..];
     let open = hand.find("\\e[?2026h").unwrap();
     let clear = hand.find("commandline -b -- \"\"").unwrap();
     assert!(open < clear);
@@ -401,7 +401,7 @@ fn another_integration_is_retired_without_losing_anything_else() {
         line: None,
         kind: Other::OldMiyu,
     };
-    let moved = conf.join("miyu.fish.replaced-by-litemiyu");
+    let moved = conf.join("miyu.fish.replaced-by-sakana");
     assert_eq!(retire(&other).unwrap(), Retired::Moved(moved.clone()));
     assert!(
         !old.exists(),

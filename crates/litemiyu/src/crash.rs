@@ -63,7 +63,7 @@ mod tests {
 
     #[test]
     fn crashes_are_appended_under_a_state_dir_made_on_the_spot() {
-        let dir = std::env::temp_dir().join(format!("litemiyu-crash-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("sakana-crash-{}", std::process::id()));
         let path = dir.join("state").join(super::FILE);
         append(&path, "一\n\n").expect("目录当场建、写得进");
         append(&path, "二\n\n").expect("接着写");
@@ -79,7 +79,7 @@ mod tests {
     /// 所以另起一个子进程（本测试程序自己，只跑这一条）去崩，这里看它的输出和记录。
     #[test]
     fn a_crash_restores_the_terminal_and_records_where_without_a_backtrace() {
-        const PROBE: &str = "LITEMIYU_TEST_CRASH_PROBE";
+        const PROBE: &str = "SAKANA_TEST_CRASH_PROBE";
         const NAME: &str =
             "crash::tests::a_crash_restores_the_terminal_and_records_where_without_a_backtrace";
         if std::env::var_os(PROBE).is_some() {
@@ -91,11 +91,11 @@ mod tests {
             assert!(crashed.is_err());
             return;
         }
-        let home = std::env::temp_dir().join(format!("litemiyu-crash-hook-{}", std::process::id()));
+        let home = std::env::temp_dir().join(format!("sakana-crash-hook-{}", std::process::id()));
         let child = std::process::Command::new(std::env::current_exe().expect("找得到自己"))
             .args(["--exact", NAME, "--nocapture", "--test-threads=1"])
             .env(PROBE, "1")
-            .env("LITEMIYU_HOME", &home)
+            .env("SAKANA_HOME", &home)
             .env_remove("RUST_BACKTRACE")
             .output()
             .expect("起得了子进程");

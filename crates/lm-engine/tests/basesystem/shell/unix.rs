@@ -54,7 +54,7 @@ async fn pkill_by_a_word_of_the_command_does_not_kill_its_own_shell() {
     let site = Site::new();
     let done = run(
         &site,
-        "pkill -f litemiyu-4-8-self-match; echo survived; echo \"[${LITEMIYU_COMMAND-unset}]\"",
+        "pkill -f sakana-4-8-self-match; echo survived; echo \"[${SAKANA_COMMAND-unset}]\"",
     )
     .await;
     assert_eq!(text(&done), "survived\n[unset]\n");

@@ -151,7 +151,7 @@ fn states_and_the_resume_command_are_reported_to_herdr() {
     ]);
     let options = fake.options(&fake.dir.join("herdr"));
     let config = format!(
-        "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"{}\"\nkey = {{ env = \"LITEMIYU_TEST_KEY\" }}\n\n\
+        "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"{}\"\nkey = {{ env = \"SAKANA_TEST_KEY\" }}\n\n\
          [providers.fake.models.\"m1\"]\n\n[models]\nchat = \"fake/m1\"\n",
         server.base_url
     );

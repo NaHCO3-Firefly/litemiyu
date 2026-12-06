@@ -227,7 +227,7 @@ fn a_local_server_inherits_the_whole_environment() {
         ])
         .env(ENV_OUT, &out)
         .env("OPENAI_API_KEY", "sk-audit-openai")
-        .env("LITEMIYU_RESCUE_API_KEY", "sk-audit-rescue")
+        .env("SAKANA_RESCUE_API_KEY", "sk-audit-rescue")
         .status()
         .expect("起得来");
     assert!(status.success(), "探针跑完了：{status:?}");
@@ -239,7 +239,7 @@ fn a_local_server_inherits_the_whole_environment() {
         .collect();
     assert!(names.contains(&"PLAIN"), "配置里写明的照传");
     assert!(names.contains(&"PATH"), "别的照传");
-    for name in ["OPENAI_API_KEY", "LITEMIYU_RESCUE_API_KEY"] {
+    for name in ["OPENAI_API_KEY", "SAKANA_RESCUE_API_KEY"] {
         assert!(names.contains(&name), "主程序的环境整份继承：{name}");
     }
 }

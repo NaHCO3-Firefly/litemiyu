@@ -38,10 +38,10 @@ mod imp {
     }
 
     /// 放她的命令的环境变量（施工 4-8 再补）。
-    const COMMAND: &str = "LITEMIYU_COMMAND";
+    const COMMAND: &str = "SAKANA_COMMAND";
 
     /// `-c` 后面那一句：先展开出命令原文，再去掉 [`COMMAND`]，命令和它起的子进程都看不到这个变量；`eval` 的退出码就是命令的。
-    pub(super) const RUN: &str = r#"eval "unset LITEMIYU_COMMAND; $LITEMIYU_COMMAND""#;
+    pub(super) const RUN: &str = r#"eval "unset SAKANA_COMMAND; $SAKANA_COMMAND""#;
 
     impl Program {
         /// 照这台机器找：`path` 是主程序环境里的 `PATH`。
@@ -107,12 +107,12 @@ mod imp {
     const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
 
     /// 放她的命令的环境变量。
-    const COMMAND: &str = "LITEMIYU_COMMAND";
+    const COMMAND: &str = "SAKANA_COMMAND";
 
     /// PowerShell 运行脚本：从环境变量读命令并立即清除；尽量将输出编码设为无 BOM UTF-8（在无控制台句柄时忽略异常），并正确传播 `$LASTEXITCODE` / `$?`。
     pub(super) const PWSH_RUN: &str = concat!(
-        "$__c=$env:LITEMIYU_COMMAND;",
-        "Remove-Item Env:LITEMIYU_COMMAND -ErrorAction SilentlyContinue;",
+        "$__c=$env:SAKANA_COMMAND;",
+        "Remove-Item Env:SAKANA_COMMAND -ErrorAction SilentlyContinue;",
         "$OutputEncoding=New-Object System.Text.UTF8Encoding($false);",
         "try{[Console]::InputEncoding=$OutputEncoding;[Console]::OutputEncoding=$OutputEncoding}catch{};",
         "$global:LASTEXITCODE=0;",

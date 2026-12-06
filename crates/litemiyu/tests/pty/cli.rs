@@ -133,7 +133,7 @@ pub fn stream(body: String) -> Reply {
     Reply::stream(vec![Piece::Bytes(body.into_bytes())])
 }
 
-/// 测试自己的一套目录：数据（`LITEMIYU_HOME`）、家、工作目录。放下时删。
+/// 测试自己的一套目录：数据（`SAKANA_HOME`）、家、工作目录。放下时删。
 pub struct Home {
     root: PathBuf,
     /// 数据目录。
@@ -192,11 +192,11 @@ impl Home {
             .env_clear()
             .env("PATH", "/usr/bin:/bin")
             .env("LANG", "zh_CN.UTF-8")
-            .env("LITEMIYU_HOME", &self.data)
+            .env("SAKANA_HOME", &self.data)
             .env("HOME", &self.home)
-            .env("LITEMIYU_TEST_KEY", "sk-test")
+            .env("SAKANA_TEST_KEY", "sk-test")
             // 测试不连外网（LM-9）：不去 models.dev 取目录。
-            .env("LITEMIYU_CATALOG_UPDATE", "false")
+            .env("SAKANA_CATALOG_UPDATE", "false")
             .current_dir(&self.work);
         command
     }
@@ -234,7 +234,7 @@ impl Drop for Home {
 /// 假供应商的配置（同伪终端测试的 `Session::start`）。
 pub fn config(base_url: &str) -> String {
     format!(
-        "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"{base_url}\"\nkey = {{ env = \"LITEMIYU_TEST_KEY\" }}\n\n\
+        "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"{base_url}\"\nkey = {{ env = \"SAKANA_TEST_KEY\" }}\n\n\
          [providers.fake.models.\"m1\"]\n\n[models]\nchat = \"fake/m1\"\n"
     )
 }

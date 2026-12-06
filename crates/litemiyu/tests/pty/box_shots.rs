@@ -1,5 +1,5 @@
 //! 对话里那些框的样张（第十五趟三、第十七趟七）：关铺底色、开铺底色两种，说两句以后依次开命令列表、`/sessions`、`/model`、`@`、
-//! `/jump`、帮助框、`/status`，各存一屏（设了 `LITEMIYU_SHOTS` 才存），和 Miyu 终端同样条件存的
+//! `/jump`、帮助框、`/status`，各存一屏（设了 `SAKANA_SHOTS` 才存），和 Miyu 终端同样条件存的
 //! 样张逐格比底色、边框、选中行、标题。没设时照样把每个框开一遍、关一遍，测开得出来、关得掉。
 //! 100 列、真彩色、终端不回颜色、明暗定成暗（`theme_mode = "dark"`：铺底色时是 Tokyo Night 那一套，同 Miyu 那一半的条件；关了铺底色
 //! LiteMiyu 照终端的配色）；供应商是本机的假服务器，不连外网。
@@ -12,7 +12,7 @@ const BACKSPACE: &[u8] = b"\x7f";
 
 fn config(base_url: &str, ground: bool) -> String {
     format!(
-        "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"{base_url}\"\nkey = {{ env = \"LITEMIYU_TEST_KEY\" }}\n\n\
+        "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"{base_url}\"\nkey = {{ env = \"SAKANA_TEST_KEY\" }}\n\n\
          [providers.fake.models.\"m1\"]\nwindow = 128000\n\n[models]\nchat = \"fake/m1\"\n\n\
          [tui]\ntheme_mode = \"dark\"\ntheme_background = {ground}\n"
     )

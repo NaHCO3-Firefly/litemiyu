@@ -9,7 +9,7 @@ use crate::support::{Options, Served, Session, served};
 /// 假供应商的配置，后面接上 `more`。
 fn config(base_url: &str, more: &str) -> String {
     format!(
-        "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"{base_url}\"\nkey = {{ env = \"LITEMIYU_TEST_KEY\" }}\n\n\
+        "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"{base_url}\"\nkey = {{ env = \"SAKANA_TEST_KEY\" }}\n\n\
          [providers.fake.models.\"m1\"]\n\n[models]\nchat = \"fake/m1\"\n\n{more}"
     )
 }
@@ -377,10 +377,10 @@ fn run(session: &Session, args: &[&str]) -> std::process::Output {
         .env_clear()
         .env("PATH", "/usr/bin:/bin")
         .env("LANG", "zh_CN.UTF-8")
-        .env("LITEMIYU_HOME", session.data())
+        .env("SAKANA_HOME", session.data())
         .env("HOME", home)
-        .env("LITEMIYU_TEST_KEY", "sk-test")
-        .env("LITEMIYU_CATALOG_UPDATE", "false")
+        .env("SAKANA_TEST_KEY", "sk-test")
+        .env("SAKANA_CATALOG_UPDATE", "false")
         .current_dir(session.work())
         .stdin(std::process::Stdio::null())
         .output()

@@ -24,7 +24,7 @@ fn args(list: &[&str]) -> Args {
     )
 }
 
-/// 一份环境：给的这几样，`LITEMIYU_HOME` 指到 `home`。
+/// 一份环境：给的这几样，`SAKANA_HOME` 指到 `home`。
 fn env(
     home: &std::path::Path,
     pairs: &[(&str, &str)],
@@ -33,12 +33,12 @@ fn env(
         .iter()
         .map(|(name, value)| (name.to_string(), value.to_string()))
         .collect();
-    map.insert("LITEMIYU_HOME".into(), home.to_string_lossy().into_owned());
+    map.insert("SAKANA_HOME".into(), home.to_string_lossy().into_owned());
     move |name: &str| map.get(name).cloned()
 }
 
 fn scratch(name: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("litemiyu-rescue-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("sakana-rescue-{name}-{}", std::process::id()));
     drop(std::fs::remove_dir_all(&dir));
     dir
 }

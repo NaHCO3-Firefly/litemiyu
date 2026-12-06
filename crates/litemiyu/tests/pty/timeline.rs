@@ -1,5 +1,5 @@
 //! 一段带四步工具调用的对话（`read`、`shell`、`edit`、`shell` 各一下，中间夹着回答）在伪终端里跑完，看时间线的样子。
-//! 设了 `LITEMIYU_SHOTS` 指一个目录的，把最后的屏幕存进去：带颜色转义的原样一份（`timeline.ansi`）、去掉转义的一份
+//! 设了 `SAKANA_SHOTS` 指一个目录的，把最后的屏幕存进去：带颜色转义的原样一份（`timeline.ansi`）、去掉转义的一份
 //! （`timeline.txt`），给人看时间线的样子。
 
 use crate::replies::{calls, says, says_then_calls};
@@ -54,7 +54,7 @@ fn four_tools_with_words_between_end_in_one_timeline() {
     }
     let edited = std::fs::read_to_string(session.work().join("notes.txt")).expect("读得到");
     assert_eq!(edited, "购物清单\nDONE: 买牛奶\n", "真的改了文件");
-    if let Some(dir) = std::env::var_os("LITEMIYU_SHOTS") {
+    if let Some(dir) = std::env::var_os("SAKANA_SHOTS") {
         let dir = std::path::PathBuf::from(dir);
         std::fs::create_dir_all(&dir).expect("建得了目录");
         std::fs::write(dir.join("timeline.ansi"), session.formatted()).expect("写得进");
@@ -98,7 +98,7 @@ fn a_running_step_under_the_finished_ones_one_per_line() {
         screen.contains("先看看笔记、找找 TODO"),
         "前面的回答还在：\n{screen}"
     );
-    if let Some(dir) = std::env::var_os("LITEMIYU_SHOTS") {
+    if let Some(dir) = std::env::var_os("SAKANA_SHOTS") {
         let dir = std::path::PathBuf::from(dir);
         std::fs::create_dir_all(&dir).expect("建得了目录");
         std::fs::write(dir.join("timeline-running.ansi"), session.formatted()).expect("写得进");

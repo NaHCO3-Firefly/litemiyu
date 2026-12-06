@@ -250,7 +250,7 @@ impl JobPort for Taken {
 }
 
 /// 拉起来的测试进程认得出自己的记号（4-8 补）。
-const CHILD: &str = "LITEMIYU_BASESYSTEM_TEST_CHILD";
+const CHILD: &str = "SAKANA_BASESYSTEM_TEST_CHILD";
 
 /// 带着环境变量 `env` 跑一个测试（4-8 补）：测试进程里不许 `set_var`（`unsafe` 禁了），就照 `test` 这个名字把测试程序
 /// 自己再拉起一次，只跑它，环境里多了 `env` 和 [`CHILD`]。在拉起来的那一个里交回真，接着往下测；在外面的那一个里等它

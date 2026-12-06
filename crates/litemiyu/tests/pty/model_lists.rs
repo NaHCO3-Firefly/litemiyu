@@ -5,7 +5,7 @@ use crate::support::{Session, served_listing};
 
 fn config(base_url: &str) -> String {
     format!(
-        "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"{base_url}\"\nkey = {{ env = \"LITEMIYU_TEST_KEY\" }}\n\n\
+        "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"{base_url}\"\nkey = {{ env = \"SAKANA_TEST_KEY\" }}\n\n\
          [providers.fake.models.\"m1\"]\n\n[models]\nchat = \"fake/m1\"\n\n[tui]\nkeys = \"arrows\"\n"
     )
 }
@@ -53,7 +53,7 @@ fn opening_the_model_box_fetches_the_list_in_the_background_once() {
 fn models_the_provider_no_longer_lists_are_dropped_even_when_in_use() {
     let server = served_listing(r#"{"data":[{"id":"only-listed"}]}"#, vec![]);
     let config = format!(
-        "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"{}\"\nkey = {{ env = \"LITEMIYU_TEST_KEY\" }}\n\n\
+        "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"{}\"\nkey = {{ env = \"SAKANA_TEST_KEY\" }}\n\n\
          [providers.fake.models.\"m1\"]\n\n[providers.fake.models.\"written-only\"]\nwindow = 64000\n\n\
          [models]\nchat = \"fake/m1\"\n\n[tui]\nkeys = \"arrows\"\n",
         server.base_url
@@ -90,7 +90,7 @@ fn models_the_provider_no_longer_lists_are_dropped_even_when_in_use() {
 fn a_provider_without_a_list_still_shows_what_the_config_names() {
     let server = served_listing("not a list", vec![]);
     let config = format!(
-        "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"{}\"\nkey = {{ env = \"LITEMIYU_TEST_KEY\" }}\n\n\
+        "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"{}\"\nkey = {{ env = \"SAKANA_TEST_KEY\" }}\n\n\
          [providers.fake.models.\"m1\"]\n\n[providers.fake.models.\"written-only\"]\nwindow = 64000\n\n\
          [models]\nchat = \"fake/m1\"\n\n[tui]\nkeys = \"arrows\"\n",
         server.base_url

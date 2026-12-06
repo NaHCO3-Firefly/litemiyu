@@ -763,7 +763,7 @@ fn context_use_is_reported_when_the_window_is_known() {
     let server = serve(vec![stream(says(&["你好。"]))]);
     let home = Home::new(None);
     home.write_config(&format!(
-        "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"{}\"\nkey = {{ env = \"LITEMIYU_TEST_KEY\" }}\n\n\
+        "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"{}\"\nkey = {{ env = \"SAKANA_TEST_KEY\" }}\n\n\
          [providers.fake.models.\"m1\"]\nwindow = 128000\n\n[models]\nchat = \"fake/m1\"\n",
         server.base_url
     ));
@@ -792,7 +792,7 @@ fn the_model_is_a_config_option_and_can_be_switched() {
     let server = serve(vec![stream(says(&["你好。"]))]);
     let home = Home::new(None);
     home.write_config(&format!(
-        "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"{}\"\nkey = {{ env = \"LITEMIYU_TEST_KEY\" }}\n\n\
+        "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"{}\"\nkey = {{ env = \"SAKANA_TEST_KEY\" }}\n\n\
          [providers.fake.models.\"m1\"]\nwindow = 128000\n\n[providers.fake.models.\"m2\"]\nwindow = 64000\n\n\
          [models]\nchat = \"fake/m1\"\n",
         server.base_url

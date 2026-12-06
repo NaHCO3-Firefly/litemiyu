@@ -186,7 +186,7 @@ def generated():
 
 
 def home(root, base_url, trusted=None, catalog=None):
-    """在 `root` 下面摆好一份数据目录（`LITEMIYU_HOME`）：供应商指向假服务器。交回要给程序的环境变量。连 HTTPS 的（`trusted`
+    """在 `root` 下面摆好一份数据目录（`SAKANA_HOME`）：供应商指向假服务器。交回要给程序的环境变量。连 HTTPS 的（`trusted`
     是 [`start_tls`] 交回的证书文件）照 `SSL_CERT_FILE` 信任它。`catalog` 是目录的原文：给了的缓存里放一份（刚取过），供应商写
     目录里认得的那一家（开头「数据目录有两种」）；地址要用 [`REMOTE`] 上的假服务器，不然照本机的服务算、查不到价格。"""
     config = os.path.join(root, "config")
@@ -194,18 +194,18 @@ def home(root, base_url, trusted=None, catalog=None):
     with open(os.path.join(config, "config.toml"), "w") as out:
         if catalog is None:
             out.write(
-                f'[providers.fake]\ndriver = "openai-chat"\nbase_url = "{base_url}"\nkey = {{ env = "LITEMIYU_BENCH_KEY" }}\n\n'
+                f'[providers.fake]\ndriver = "openai-chat"\nbase_url = "{base_url}"\nkey = {{ env = "SAKANA_BENCH_KEY" }}\n\n'
                 '[providers.fake.models."m1"]\n\n[models]\nchat = "fake/m1"\n'
             )
         else:
             provider, model = fake_catalog.BENCH_PROVIDER, fake_catalog.BENCH_MODEL
             out.write(
-                f'[providers.{provider}]\nbase_url = "{base_url}"\nkey = {{ env = "LITEMIYU_BENCH_KEY" }}\n\n'
+                f'[providers.{provider}]\nbase_url = "{base_url}"\nkey = {{ env = "SAKANA_BENCH_KEY" }}\n\n'
                 f'[providers.{provider}.models."{model}"]\n\n[models]\nchat = "{provider}/{model}"\n\n'
                 '[models.catalog]\nurl = "http://127.0.0.1:9/api.json"\n'
             )
     if catalog is not None:
-        # 照程序读缓存的路径：`<LITEMIYU_HOME>/cache/models/models-dev.json`（`Paths::model_cache`、`models::catalog::FILE`），
+        # 照程序读缓存的路径：`<SAKANA_HOME>/cache/models/models-dev.json`（`Paths::model_cache`、`models::catalog::FILE`），
         # 旁边的 meta 记着刚取过（`fetched` 照程序的写法：UTC、毫秒、`Z`）。
         cache = os.path.join(root, "cache", "models")
         os.makedirs(cache, mode=0o700, exist_ok=True)
@@ -218,7 +218,7 @@ def home(root, base_url, trusted=None, catalog=None):
     # 家目录也放在临时目录里：被测程序不碰真的家目录（审计 #070，`pty_run.spawn` 不再带宿主的 `HOME`）。
     home = os.path.join(root, "home")
     os.makedirs(home, exist_ok=True)
-    env = {"LITEMIYU_HOME": root, "LITEMIYU_BENCH_KEY": "sk-bench", "HOME": home}
+    env = {"SAKANA_HOME": root, "SAKANA_BENCH_KEY": "sk-bench", "HOME": home}
     if trusted:
         env["SSL_CERT_FILE"] = trusted
     return env

@@ -40,11 +40,18 @@ impl std::error::Error for ResolveError {}
 ///
 /// 以 `~` 开头可 `home` 是空的；还不存在的那几段里有 `..`；读上级目录时出了错。
 pub fn resolve(cwd: &Path, home: Option<&Path>, input: &str) -> Result<PathBuf, ResolveError> {
-    let path = match tilde(input) {
-        Some(rest) => home.ok_or(ResolveError::NoHome)?.join(rest),
-        None => cwd.join(input),
+    let (base, sub) = match tilde(input) {
+        Some(rest) => (home.ok_or(ResolveError::NoHome)?, Path::new(rest)),
+        None => (cwd, Path::new(input)),
     };
-    real_path(&path)
+    #[cfg(windows)]
+    if sub
+        .components()
+        .any(|component| matches!(component, Component::ParentDir))
+    {
+        return real_path_windows_components(base.to_path_buf(), sub.components());
+    }
+    real_path(&base.join(sub))
 }
 
 /// 把一条绝对路径换成真实的位置，同 [`resolve()`]：链接照它指向的地方算，还不存在的照最近的、已经存在的上级目录算。
@@ -55,6 +62,17 @@ pub fn resolve(cwd: &Path, home: Option<&Path>, input: &str) -> Result<PathBuf, 
 ///
 /// 同 [`resolve()`]：还不存在的那几段里有 `..`；路上有指向不存在处的链接；读上级目录时出了错。
 pub fn real_path(path: &Path) -> Result<PathBuf, ResolveError> {
+    #[cfg(windows)]
+    if path
+        .components()
+        .any(|component| matches!(component, Component::ParentDir))
+    {
+        return real_path_windows_components(PathBuf::new(), path.components());
+    }
+    real_path_direct(path)
+}
+
+fn real_path_direct(path: &Path) -> Result<PathBuf, ResolveError> {
     match std::fs::canonicalize(path) {
         Ok(real) => Ok(real),
         Err(error) if error.kind() == io::ErrorKind::NotFound => {
@@ -63,6 +81,38 @@ pub fn real_path(path: &Path) -> Result<PathBuf, ResolveError> {
         }
         Err(error) => Err(ResolveError::Io(error)),
     }
+}
+
+/// Windows 上 `GetFullPathNameW` / `canonicalize`（以及 `\\?\` 路径上的 `PathBuf::join`）会在不查盘的情况下消去
+/// `newdir\..`；遇到 `..` 时逐段拼接并在盘上确认前面那一段存在、展开链接再回退一级，免得绕过还不存在的目录检查。
+#[cfg(windows)]
+fn real_path_windows_components<'a>(
+    mut cur: PathBuf,
+    components: impl Iterator<Item = Component<'a>>,
+) -> Result<PathBuf, ResolveError> {
+    for component in components {
+        match component {
+            Component::Prefix(_) => {
+                cur = PathBuf::from(component.as_os_str());
+            }
+            Component::RootDir | Component::Normal(_) => {
+                cur.push(component.as_os_str());
+            }
+            Component::CurDir => {}
+            Component::ParentDir => match std::fs::canonicalize(&cur) {
+                Ok(real) => {
+                    cur = real;
+                    cur.pop();
+                }
+                Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                    dangling(&cur)?;
+                    return Err(ResolveError::ParentOfMissing);
+                }
+                Err(error) => return Err(ResolveError::Io(error)),
+            },
+        }
+    }
+    real_path_direct(&cur)
 }
 
 /// 把 `input` 换成真实的位置，最后一段不跟链接（施工 4-9 再补二，从 `trash` 挪过来）：上级照 [`resolve()`] 换，

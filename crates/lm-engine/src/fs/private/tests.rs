@@ -5,7 +5,11 @@ use std::ffi::OsString;
 use super::*;
 
 fn home() -> PathBuf {
-    PathBuf::from("/home/alice")
+    if cfg!(windows) {
+        PathBuf::from(r"C:\home\alice")
+    } else {
+        PathBuf::from("/home/alice")
+    }
 }
 
 #[test]
@@ -18,7 +22,11 @@ fn shipped_dirs_hang_under_home() {
 
 #[test]
 fn removed_ones_go_and_added_ones_come() {
-    let root = "/srv/secret";
+    let root = if cfg!(windows) {
+        r"C:\srv\secret"
+    } else {
+        "/srv/secret"
+    };
     let dirs = private_dirs_with(
         &home(),
         &[
@@ -62,17 +70,30 @@ fn home_and_above_are_too_broad() {
         None
     });
     assert_eq!(dirs.len(), SHIPPED_PRIVATE.len(), "家目录本身不算");
-    assert!(too_broad(&home(), Path::new("/")));
+    let fs_root = if cfg!(windows) {
+        Path::new(r"C:\")
+    } else {
+        Path::new("/")
+    };
+    assert!(too_broad(&home(), fs_root));
     assert!(
-        !too_broad(&home(), Path::new("/home/alicex")),
+        !too_broad(
+            &home(),
+            Path::new(if cfg!(windows) {
+                r"C:\home\alicex"
+            } else {
+                "/home/alicex"
+            })
+        ),
         "照一段一段比"
     );
 }
 
-/// 一个绝对路径：`/x/…`。
+/// 一个绝对路径：`/x/…`（Windows 下 `C:\x\…`）。
 fn abs(rest: &str) -> PathBuf {
+    let root = if cfg!(windows) { r"C:\" } else { "/" };
     rest.split('/')
-        .fold(PathBuf::from("/"), |dir, part| dir.join(part))
+        .fold(PathBuf::from(root), |dir, part| dir.join(part))
 }
 
 /// 跟着环境变量挪的（施工 5-17 上）：新位置接在出厂项后面；几个路径的照系统的分隔符分开；目录下的凭据文件接上文件名；

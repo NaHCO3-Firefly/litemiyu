@@ -45,7 +45,7 @@ fn everything_passes_but_secrets_and_our_own() {
         ("PGPASSWORD", "secret"),
         ("SMB_PASSWD", "secret"),
         ("GOOGLE_APPLICATION_CREDENTIALS", "/home/a/key.json"),
-        ("LITEMIYU_HOME", "/home/a/.litemiyu"),
+        ("SAKANA_HOME", "/home/a/.sakana"),
         ("KUBECONFIG", "/home/a/.kube/config"),
         ("DISPLAY", ":0"),
         ("WAYLAND_DISPLAY", "wayland-1"),
@@ -129,15 +129,15 @@ fn the_model_the_effort_and_the_log_are_told_when_known() {
     assert_eq!(
         told_all,
         vars(&[
-            ("LITEMIYU_MODEL", "deepseek-v4"),
-            ("LITEMIYU_EFFORT", "high"),
-            ("LITEMIYU_SESSION_LOG", "/home/a/sessions/s"),
+            ("SAKANA_MODEL", "deepseek-v4"),
+            ("SAKANA_EFFORT", "high"),
+            ("SAKANA_SESSION_LOG", "/home/a/sessions/s"),
         ])
     );
     // 关起来的会话没有日志目录；还没解析过模型的没有模型。
     assert_eq!(
         told(Some(&caller(Some(("m", "default")), None))),
-        vars(&[("LITEMIYU_MODEL", "m"), ("LITEMIYU_EFFORT", "default")])
+        vars(&[("SAKANA_MODEL", "m"), ("SAKANA_EFFORT", "default")])
     );
     assert!(told(Some(&caller(None, None))).is_empty());
     assert!(told(None).is_empty());

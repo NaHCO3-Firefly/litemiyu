@@ -157,7 +157,7 @@ fn without_the_ground_a_window_still_has_its_own_face_in_true_color() {
 #[test]
 fn without_the_ground_a_window_still_has_its_own_face_at_16_colors() {
     let options = Options {
-        env: vec![("LITEMIYU_COLOR", "16")],
+        env: vec![("SAKANA_COLOR", "16")],
         ..Options::default()
     };
     let session = open_window(&options);
@@ -201,7 +201,7 @@ fn without_the_ground_the_boxes_above_the_input_cover_the_body() {
     let reply = "ZQZQ ".repeat(400);
     let server = crate::support::served(vec![crate::replies::says(&[reply.as_str()])]);
     let config = format!(
-        "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"{}\"\nkey = {{ env = \"LITEMIYU_TEST_KEY\" }}\n\n\
+        "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"{}\"\nkey = {{ env = \"SAKANA_TEST_KEY\" }}\n\n\
          [providers.fake.models.\"m1\"]\n\n[models]\nchat = \"fake/m1\"\n\n[tui]\ntheme_background = false\n",
         server.base_url
     );

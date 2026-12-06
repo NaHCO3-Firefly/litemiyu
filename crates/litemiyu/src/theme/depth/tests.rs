@@ -43,33 +43,33 @@ fn depth_follows_the_environment() {
 }
 
 #[test]
-fn no_color_wins_and_litemiyu_color_overrides_the_guess() {
+fn no_color_wins_and_sakana_color_overrides_the_guess() {
     assert_eq!(
         detect(&[
             ("NO_COLOR", "1"),
-            ("LITEMIYU_COLOR", "truecolor"),
+            ("SAKANA_COLOR", "truecolor"),
             ("COLORTERM", "truecolor")
         ]),
         Depth::Mono
     );
     assert_eq!(
-        detect(&[("LITEMIYU_COLOR", "256"), ("COLORTERM", "truecolor")]),
+        detect(&[("SAKANA_COLOR", "256"), ("COLORTERM", "truecolor")]),
         Depth::X256
     );
     assert_eq!(
-        detect(&[("LITEMIYU_COLOR", "16"), ("TERM", "xterm-kitty")]),
+        detect(&[("SAKANA_COLOR", "16"), ("TERM", "xterm-kitty")]),
         Depth::Ansi16
     );
     assert_eq!(
-        detect(&[("LITEMIYU_COLOR", "none"), ("TERM", "xterm-kitty")]),
+        detect(&[("SAKANA_COLOR", "none"), ("TERM", "xterm-kitty")]),
         Depth::Mono
     );
     assert_eq!(
-        detect(&[("LITEMIYU_COLOR", "TrueColor"), ("TERM", "linux")]),
+        detect(&[("SAKANA_COLOR", "TrueColor"), ("TERM", "linux")]),
         Depth::True
     );
     assert_eq!(
-        detect(&[("LITEMIYU_COLOR", "写错了"), ("TERM", "xterm-kitty")]),
+        detect(&[("SAKANA_COLOR", "写错了"), ("TERM", "xterm-kitty")]),
         Depth::X256,
         "写错的当 256"
     );

@@ -223,7 +223,7 @@ fn slash_config_opens_the_same_settings_and_esc_goes_back_to_the_chat() {
 }
 
 /// 技能页、MCP 页（界面线第五趟）在伪终端里打得开：主菜单最后两页，技能照技能目录列（照语言挑名字、读不成的红色列路径），
-/// MCP 照配置列（怎么起、尚未启动过）。设了 `LITEMIYU_SHOTS` 的存样张。
+/// MCP 照配置列（怎么起、尚未启动过）。设了 `SAKANA_SHOTS` 的存样张。
 #[test]
 fn the_skills_and_mcp_pages_list_what_is_there() {
     let config = "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"http://127.0.0.1:9/v1\"\n\n[models]\nchat = \"fake/m1\"\n\n[mcp.files]\ncommand = [\"mcp-files\", \"--root\", \".\"]\n\n[mcp.web]\nurl = \"https://example.invalid/mcp\"\n";

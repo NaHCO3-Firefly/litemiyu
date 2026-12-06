@@ -1,6 +1,6 @@
-//! 少色、窄屏下第十六、十七趟新加的界面（界面线第十八趟第 3 项）：16 色（`LITEMIYU_COLOR=16`）、`NO_COLOR=1`、50 列三种，各走一遍
+//! 少色、窄屏下第十六、十七趟新加的界面（界面线第十八趟第 3 项）：16 色（`SAKANA_COLOR=16`）、`NO_COLOR=1`、50 列三种，各走一遍
 //! 底栏新式样（带花费）、`/status`、`/redo`、`/edit`、`/model`、`/effort`、等确认的倒计时。每一屏查没有「字色和底色一样」看不见的字
-//! （同配置线 `settings_narrow.rs` 的查法），查要紧的字没被截掉；设了 `LITEMIYU_SHOTS` 的照「变体-屏」存样张。
+//! （同配置线 `settings_narrow.rs` 的查法），查要紧的字没被截掉；设了 `SAKANA_SHOTS` 的照「变体-屏」存样张。
 //! 配置界面各页在 `settings_narrow.rs`。供应商是本机的假服务器，不连外网。
 
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -20,7 +20,7 @@ struct Variant {
 /// 两个模型（`m1` 带三档思考、价格，`m2`），按键照出厂（Vim）。写明不是本机的服务：价格照写的算。
 fn config(base_url: &str) -> String {
     format!(
-        "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"{base_url}\"\nlocal = false\nkey = {{ env = \"LITEMIYU_TEST_KEY\" }}\n\n\
+        "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"{base_url}\"\nlocal = false\nkey = {{ env = \"SAKANA_TEST_KEY\" }}\n\n\
          [providers.fake.models.\"m1\"]\nwindow = 128000\nreasoning = [\"low\", \"medium\", \"high\"]\n\
          price = {{ input = 2000.0, output = 10000.0 }}\n\n\
          [providers.fake.models.\"m2\"]\nwindow = 64000\n\n[models]\nchat = \"fake/m1\"\n"
@@ -221,7 +221,7 @@ fn the_new_screens_hold_up_with_sixteen_colors() {
     tour(&Variant {
         tag: "c16",
         cols: 100,
-        env: vec![("LITEMIYU_COLOR", "16")],
+        env: vec![("SAKANA_COLOR", "16")],
     });
 }
 

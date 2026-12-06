@@ -21,20 +21,20 @@ use lm_engine::store::paths::{Env, Paths};
 use lm_kernel::config::secret::Secret;
 
 /// 地址。
-pub const BASE_URL: &str = "LITEMIYU_RESCUE_BASE_URL";
+pub const BASE_URL: &str = "SAKANA_RESCUE_BASE_URL";
 /// 模型名。
-pub const MODEL: &str = "LITEMIYU_RESCUE_MODEL";
+pub const MODEL: &str = "SAKANA_RESCUE_MODEL";
 /// 接口种类。
-pub const API: &str = "LITEMIYU_RESCUE_API";
+pub const API: &str = "SAKANA_RESCUE_API";
 /// key。
-pub const API_KEY: &str = "LITEMIYU_RESCUE_API_KEY";
+pub const API_KEY: &str = "SAKANA_RESCUE_API_KEY";
 
 /// 接口种类没给时用的。
 const DEFAULT_API: &str = "openai-chat";
 
-/// 找不到家目录（`HOME` 没设、也没设 `LITEMIYU_HOME`）时当数据那几处的地方：不存在、也不会建（应急模式什么都不写），读配置、
+/// 找不到家目录（`HOME` 没设、也没设 `SAKANA_HOME`）时当数据那几处的地方：不存在、也不会建（应急模式什么都不写），读配置、
 /// `prompt.md` 读不到照没有办。
-const NOWHERE: &str = "/nonexistent/litemiyu";
+const NOWHERE: &str = "/nonexistent/sakana";
 
 /// 命令行里和应急模式有关的几样（读命令行在 `cli/mod.rs`）。
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -129,7 +129,7 @@ pub fn prepare(
     };
     let os = |name: &str| env(name).filter(|value| !value.is_empty()).map(Into::into);
     let current = Env {
-        litemiyu_home: os("LITEMIYU_HOME"),
+        sakana_home: os("SAKANA_HOME"),
         home: os("HOME"),
         userprofile: os("USERPROFILE"),
         appdata: os("APPDATA"),

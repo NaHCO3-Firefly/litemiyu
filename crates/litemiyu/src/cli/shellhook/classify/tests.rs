@@ -49,10 +49,8 @@ fn sentences_are_sentences() {
 fn a_path_counts_only_if_it_runs() {
     // 旧版 08-26 实测：粘两张图的路径加一句话，整段被 fish 逐行执行，图全丢了。
     use std::os::unix::fs::PermissionsExt;
-    let dir = std::env::temp_dir().join(format!(
-        "litemiyu-shellhook-classify-{}",
-        std::process::id()
-    ));
+    let dir =
+        std::env::temp_dir().join(format!("sakana-shellhook-classify-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let image = dir.join("1.png");
     std::fs::write(&image, b"png").unwrap();

@@ -22,13 +22,13 @@ use std::time::Duration;
 use lm_kernel::kernel::id::SessionId;
 
 /// 程序在几处目录里的那一层名字。
-const NAME: &str = "litemiyu";
+const NAME: &str = "sakana";
 
 /// 找目录要看的几个环境变量，从进程里读一次（[`Env::current`]）。
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Env {
-    /// `LITEMIYU_HOME`。
-    pub litemiyu_home: Option<OsString>,
+    /// `SAKANA_HOME`。
+    pub sakana_home: Option<OsString>,
     /// `HOME`。
     pub home: Option<OsString>,
     /// `XDG_CONFIG_HOME`。
@@ -54,7 +54,7 @@ impl Env {
     pub fn current() -> Env {
         let var = |name: &str| std::env::var_os(name).filter(|value| !value.is_empty());
         Env {
-            litemiyu_home: var("LITEMIYU_HOME"),
+            sakana_home: var("SAKANA_HOME"),
             home: var("HOME"),
             xdg_config_home: var("XDG_CONFIG_HOME"),
             xdg_data_home: var("XDG_DATA_HOME"),
@@ -68,13 +68,13 @@ impl Env {
     }
 }
 
-/// 找不到放数据的地方：没设 `LITEMIYU_HOME`，也不知道家目录在哪。
+/// 找不到放数据的地方：没设 `SAKANA_HOME`，也不知道家目录在哪。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct NoHome;
 
 impl std::fmt::Display for NoHome {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("no place for the data: neither LITEMIYU_HOME nor HOME is set")
+        f.write_str("no place for the data: neither SAKANA_HOME nor HOME is set")
     }
 }
 
@@ -152,7 +152,7 @@ impl Paths {
             .as_ref()
             .map(PathBuf::from)
             .filter(|dir| dir.is_absolute());
-        if let Some(home) = &env.litemiyu_home {
+        if let Some(home) = &env.sakana_home {
             let mut paths = Paths::under(Path::new(home));
             paths.bell.runtime = runtime;
             return Ok(paths);
@@ -181,7 +181,7 @@ impl Paths {
             .as_ref()
             .map(PathBuf::from)
             .filter(|dir| dir.is_absolute());
-        if let Some(home) = &env.litemiyu_home {
+        if let Some(home) = &env.sakana_home {
             let mut paths = Paths::under(Path::new(home));
             paths.bell.runtime = runtime;
             return Ok(paths);

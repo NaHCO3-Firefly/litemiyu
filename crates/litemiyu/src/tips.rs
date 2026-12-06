@@ -75,10 +75,11 @@ mod tests {
         let none = |_: &str| None;
         let (mut all, mut home) = (tips(), "首页".to_string());
         fit(&mut all, &mut home, none);
+        let expected_len = if cfg!(unix) { 2 } else { 1 };
         assert_eq!(
             (all.len(), home.as_str()),
-            (2, "首页"),
-            "别的终端：照旧，挂起那条也在"
+            (expected_len, "首页"),
+            "非 Windows Terminal：Unix 保留 Ctrl+Z 提示，非 Unix 自动隐藏"
         );
         let wt = |name: &str| (name == "WT_SESSION").then(|| "x".to_string());
         let mut terminal = tips();

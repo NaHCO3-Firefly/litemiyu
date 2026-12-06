@@ -162,9 +162,9 @@ pub(crate) const PROBES: &[(&str, &str)] = &[
     ("PAGER", "less"),
 ];
 
-/// 印出探针在命令里是什么：没设的印 `unset`。外加测试进程的记号（`LITEMIYU_` 开头）。
+/// 印出探针在命令里是什么：没设的印 `unset`。外加测试进程的记号（`SAKANA_` 开头）。
 pub(crate) fn probe_script() -> &'static str {
-    "printf '%s|%s|%s|%s|%s\\n' \"${PROBE_PLAIN-unset}\" \"${PROBE_API_KEY-unset}\" \"${DISPLAY-unset}\" \"$PAGER\" \"${LITEMIYU_BASESYSTEM_TEST_CHILD-unset}\""
+    "printf '%s|%s|%s|%s|%s\\n' \"${PROBE_PLAIN-unset}\" \"${PROBE_API_KEY-unset}\" \"${DISPLAY-unset}\" \"$PAGER\" \"${SAKANA_BASESYSTEM_TEST_CHILD-unset}\""
 }
 
 #[tokio::test]
@@ -181,14 +181,14 @@ async fn the_core_environment_reaches_the_command_but_secrets_do_not() {
     assert_eq!(text(&done), "plain|unset|:probe|cat|unset\n");
 }
 
-/// 主程序的环境里残留的调用事实（施工 X-43）不进命令：`LITEMIYU_*` 本来就不传（施工 4-8）。
+/// 主程序的环境里残留的调用事实（施工 X-43）不进命令：`SAKANA_*` 本来就不传（施工 4-8）。
 #[tokio::test]
 async fn left_over_caller_facts_do_not_reach_a_command() {
     if !in_child(
         "shell::left_over_caller_facts_do_not_reach_a_command",
         &[
-            ("LITEMIYU_CALLER_VENUE", "qq:group:9"),
-            ("LITEMIYU_CALLER_OWNER", "1"),
+            ("SAKANA_CALLER_VENUE", "qq:group:9"),
+            ("SAKANA_CALLER_OWNER", "1"),
         ],
     ) {
         return;
@@ -196,7 +196,7 @@ async fn left_over_caller_facts_do_not_reach_a_command() {
     let site = Site::new();
     let done = run(
         &site,
-        "printf '%s|%s\\n' \"${LITEMIYU_CALLER_VENUE-unset}\" \"${LITEMIYU_CALLER_OWNER-unset}\"",
+        "printf '%s|%s\\n' \"${SAKANA_CALLER_VENUE-unset}\" \"${SAKANA_CALLER_OWNER-unset}\"",
     )
     .await;
     assert!(!done.error, "{}", text(&done));

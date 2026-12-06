@@ -424,7 +424,7 @@ fn kitty_placeholders_in_her_text_are_not_passed_on() {
 /// 上限）。栈撑爆是 SIGSEGV、会把整个测试进程带走，所以另起一个子进程（本测试程序自己，只跑 `name` 这一条）去跑，这里看
 /// 它的结局；子进程里（带着环境变量）直接跑。
 pub(super) fn on_a_small_stack(name: &str, body: fn()) {
-    const PROBE: &str = "LITEMIYU_TEST_STACK_PROBE";
+    const PROBE: &str = "SAKANA_TEST_STACK_PROBE";
     if std::env::var_os(PROBE).is_some() {
         let ran = std::thread::Builder::new()
             .stack_size(512 * 1024)
@@ -490,7 +490,7 @@ fn deeply_nested_markdown_fits_a_small_stack() {
 /// 在子进程里跑 `body`，子进程的地址空间限在 `bytes`（`prlimit --as`，没有 `prlimit` 的照不限跑）：排版的时间、内存一旦随层数
 /// 平方涨，测试当场失败，不把机器的内存吃光（上一回两万层吃到 38 GB）。
 fn in_a_small_box(name: &str, bytes: u64, body: fn()) {
-    const PROBE: &str = "LITEMIYU_TEST_BOX_PROBE";
+    const PROBE: &str = "SAKANA_TEST_BOX_PROBE";
     if std::env::var_os(PROBE).is_some() {
         body();
         return;

@@ -66,8 +66,8 @@ fn ask_rescue_has_no_ask_user_on_its_tool_face() {
     let home = Home::new(None);
     let mut command = home.command(&["ask", "--rescue", "在吗"]);
     command
-        .env("LITEMIYU_RESCUE_BASE_URL", &server.base_url)
-        .env("LITEMIYU_RESCUE_MODEL", "m-rescue");
+        .env("SAKANA_RESCUE_BASE_URL", &server.base_url)
+        .env("SAKANA_RESCUE_MODEL", "m-rescue");
     let out = crate::cli::run(&mut command, Input::Null);
     assert_eq!(out.code, Some(0), "{out:?}");
     assert_eq!(out.stdout, "好。\n");

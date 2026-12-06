@@ -43,7 +43,7 @@ impl Shell {
     /// 装在哪：fish 是 `conf.d` 下自己的一个文件；bash、zsh 是启动文件里的一段。`env` 读环境变量（测试里换掉）。
     pub fn target(self, env: &impl Fn(&str) -> Option<String>) -> Option<PathBuf> {
         match self {
-            Shell::Fish => Some(Shell::fish_conf(env)?.join("litemiyu-shellhook.fish")),
+            Shell::Fish => Some(Shell::fish_conf(env)?.join("sakana-shellhook.fish")),
             Shell::Bash => Some(home(env)?.join(".bashrc")),
             Shell::Zsh => {
                 let dir = env("ZDOTDIR")

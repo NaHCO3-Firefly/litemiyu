@@ -138,7 +138,7 @@ fn windows_prefers_pwsh_then_powershell_then_cmd() {
     );
     let envs: Vec<_> = cmd.get_envs().collect();
     assert!(envs.contains(&(
-        OsStr::new("LITEMIYU_COMMAND"),
+        OsStr::new("SAKANA_COMMAND"),
         Some(OsStr::new("Write-Output ok"))
     )));
     assert!(args(&cmd).contains(&PWSH_RUN.to_string()));
@@ -168,8 +168,8 @@ fn startup_files_are_skipped_and_only_the_given_variables_pass() {
     assert_eq!(
         envs,
         [
-            (OsStr::new("LITEMIYU_COMMAND"), Some(OsStr::new("echo hi"))),
-            (OsStr::new("PATH"), Some(OsStr::new("/usr/bin")))
+            (OsStr::new("PATH"), Some(OsStr::new("/usr/bin"))),
+            (OsStr::new("SAKANA_COMMAND"), Some(OsStr::new("echo hi")))
         ],
         "给的这些，加上命令（施工 4-8 再补：不写进命令行）"
     );

@@ -68,7 +68,7 @@ pub fn sample() -> Data {
             Provider {
                 id: "dev".into(),
                 driver: Some("openai-chat".into()),
-                base_url: Some("env:LITEMIYU_DEV_BASE_URL".into()),
+                base_url: Some("env:SAKANA_DEV_BASE_URL".into()),
                 models: vec![model("dev", "flash", 128_000, &["text"])],
                 ..Provider::default()
             },

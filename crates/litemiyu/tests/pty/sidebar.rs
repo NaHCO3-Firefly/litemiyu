@@ -91,7 +91,7 @@ fn a_narrow_window_has_no_sidebar() {
 /// 一家供应商、一个写了窗口和价格的模型（同 `status.rs`）：假服务器一次报 120 输入、12 输出，一次 0.36 美元。
 fn priced(base_url: &str) -> String {
     format!(
-        "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"{base_url}\"\nlocal = false\nkey = {{ env = \"LITEMIYU_TEST_KEY\" }}\n\n\
+        "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"{base_url}\"\nlocal = false\nkey = {{ env = \"SAKANA_TEST_KEY\" }}\n\n\
          [providers.fake.models.\"m1\"]\nwindow = 128000\nprice = {{ input = 2000.0, output = 10000.0 }}\n\n[models]\nchat = \"fake/m1\"\n"
     )
 }

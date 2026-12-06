@@ -10,7 +10,7 @@ use crate::support::{Session, served};
 /// `/` 的在 `vim_lists.rs`（出厂改成 Vim 以后写明的）。
 fn config(base_url: &str) -> String {
     format!(
-        "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"{base_url}\"\nkey = {{ env = \"LITEMIYU_TEST_KEY\" }}\n\n\
+        "[providers.fake]\ndriver = \"openai-chat\"\nbase_url = \"{base_url}\"\nkey = {{ env = \"SAKANA_TEST_KEY\" }}\n\n\
          [providers.fake.models.\"m1\"]\nwindow = 128000\n\n[providers.fake.models.\"m2\"]\nwindow = 64000\n\n[models]\nchat = \"fake/m1\"\n\n\
          [tui]\nkeys = \"arrows\"\n"
     )
@@ -97,7 +97,7 @@ fn picking_a_model_switches_this_session_and_the_next_request_uses_it() {
 fn a_model_without_a_key_is_listed_dim_and_cannot_be_picked() {
     let server = served(vec![says(&["好的"])]);
     let config = format!(
-        "{}\n[providers.nokey]\ndriver = \"openai-chat\"\nbase_url = \"{}\"\nkey = {{ env = \"LITEMIYU_NO_SUCH_KEY\" }}\n\n\
+        "{}\n[providers.nokey]\ndriver = \"openai-chat\"\nbase_url = \"{}\"\nkey = {{ env = \"SAKANA_NO_SUCH_KEY\" }}\n\n\
          [providers.nokey.models.\"x1\"]\nwindow = 32000\n",
         config(&server.base_url),
         server.base_url

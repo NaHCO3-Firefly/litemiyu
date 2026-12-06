@@ -156,7 +156,7 @@ fn shipped(build: &Build) -> Result<String, String> {
         .arg("sakana")
         .args(build.order_args())
         .current_dir(&root)
-        .env("LITEMIYU_ORDER_TARGET", build.dir(&root))
+        .env("SAKANA_ORDER_TARGET", build.dir(&root))
         .output()
         .map_err(|error| format!("order.py did not start: {error}"))?;
     if !built.status.success() {

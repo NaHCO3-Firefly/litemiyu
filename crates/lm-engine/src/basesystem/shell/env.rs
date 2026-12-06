@@ -15,8 +15,8 @@ mod tests;
 /// 名字里有这几个词的（不分大小写）当密钥，不传：`AWS_ACCESS_KEY_ID`、`GH_TOKEN`、`PGPASSWORD` 都在里面。
 const SECRET_WORDS: &[&str] = &["KEY", "SECRET", "TOKEN", "PASSWORD", "PASSWD", "CREDENTIAL"];
 
-/// 名字这样开头的是 LiteMiyu 自己的，不传。
-const OURS: &str = "LITEMIYU_";
+/// 名字这样开头的是 sakana 自己的，不传。
+const OURS: &str = "SAKANA_";
 
 /// 另外设上的，核心环境里原来的那一份不要：git 要密码时直接失败，不去等人输入；不翻页、不上色，输出是给她看的（照
 /// dsh）。`TERM=dumb`（施工 4-8 再补）：有的程序不认 `NO_COLOR`、也不看输出接没接终端，只照终端的种类上色（实测
@@ -30,9 +30,9 @@ const SET: &[(&str, &str)] = &[
 ];
 
 /// 这一轮的模型、思考强度、会话日志的目录（施工 E-M）：命令、脚本都拿得到，查自己是什么模型、翻自己的日志时用。
-pub(super) const MODEL: &str = "LITEMIYU_MODEL";
-pub(super) const EFFORT: &str = "LITEMIYU_EFFORT";
-pub(super) const SESSION_LOG: &str = "LITEMIYU_SESSION_LOG";
+pub(super) const MODEL: &str = "SAKANA_MODEL";
+pub(super) const EFFORT: &str = "SAKANA_EFFORT";
+pub(super) const SESSION_LOG: &str = "SAKANA_SESSION_LOG";
 
 /// 照调用的事实 `caller` 另外设上的：没有的不设（日志目录只给没关起来的会话）。
 pub(super) fn told(caller: Option<&Caller>) -> Vec<(OsString, OsString)> {

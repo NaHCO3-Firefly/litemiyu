@@ -14,17 +14,17 @@ fn env() -> Env {
 #[test]
 fn without_xdg_the_four_places_are_under_home() {
     let paths = Paths::locate(&env()).unwrap();
-    assert_eq!(paths.config, Path::new("/home/me/.config/litemiyu"));
-    assert_eq!(paths.data, Path::new("/home/me/.local/share/litemiyu"));
-    assert_eq!(paths.cache, Path::new("/home/me/.cache/litemiyu"));
-    assert_eq!(paths.state, Path::new("/home/me/.local/state/litemiyu"));
+    assert_eq!(paths.config, Path::new("/home/me/.config/sakana"));
+    assert_eq!(paths.data, Path::new("/home/me/.local/share/sakana"));
+    assert_eq!(paths.cache, Path::new("/home/me/.cache/sakana"));
+    assert_eq!(paths.state, Path::new("/home/me/.local/state/sakana"));
     assert_eq!(
         paths.blobs(),
-        Path::new("/home/me/.local/share/litemiyu/blobs")
+        Path::new("/home/me/.local/share/sakana/blobs")
     );
     assert_eq!(
         paths.memory(),
-        Path::new("/home/me/.local/share/litemiyu/memory")
+        Path::new("/home/me/.local/share/sakana/memory")
     );
 }
 
@@ -39,20 +39,20 @@ fn xdg_variables_move_each_place_but_only_when_absolute() {
         ..env()
     };
     let paths = Paths::locate(&env).unwrap();
-    assert_eq!(paths.config, Path::new("/etc/me/litemiyu"));
+    assert_eq!(paths.config, Path::new("/etc/me/sakana"));
     assert_eq!(
         paths.data,
-        Path::new("/home/me/.local/share/litemiyu"),
+        Path::new("/home/me/.local/share/sakana"),
         "相对路径不认"
     );
-    assert_eq!(paths.cache, Path::new("/var/cache/me/litemiyu"));
-    assert_eq!(paths.state, Path::new("/var/state/me/litemiyu"));
+    assert_eq!(paths.cache, Path::new("/var/cache/me/sakana"));
+    assert_eq!(paths.state, Path::new("/var/state/me/sakana"));
 }
 
 #[test]
-fn litemiyu_home_puts_everything_under_it() {
+fn sakana_home_puts_everything_under_it() {
     let env = Env {
-        litemiyu_home: Some("/tmp/t".into()),
+        sakana_home: Some("/tmp/t".into()),
         xdg_config_home: Some("/etc/me".into()),
         ..env()
     };
@@ -76,7 +76,7 @@ fn no_home_is_an_error() {
 
 #[cfg(unix)]
 #[test]
-fn the_bell_goes_to_the_runtime_dir_and_falls_back_to_tmp_or_litemiyu_home() {
+fn the_bell_goes_to_the_runtime_dir_and_falls_back_to_tmp_or_sakana_home() {
     let paths = Paths::locate(&Env {
         xdg_runtime_dir: Some("/run/user/1000".into()),
         ..env()
@@ -98,7 +98,7 @@ fn the_bell_goes_to_the_runtime_dir_and_falls_back_to_tmp_or_litemiyu_home() {
     .unwrap();
     assert_eq!(relative.bell.runtime, None, "相对路径不认");
     let isolated = Paths::locate(&Env {
-        litemiyu_home: Some("/tmp/t".into()),
+        sakana_home: Some("/tmp/t".into()),
         xdg_runtime_dir: Some("/run/user/1000".into()),
         ..env()
     })
@@ -106,7 +106,7 @@ fn the_bell_goes_to_the_runtime_dir_and_falls_back_to_tmp_or_litemiyu_home() {
     assert_eq!(
         isolated.bell.runtime.as_deref(),
         Some(Path::new("/run/user/1000")),
-        "门铃不是数据：LITEMIYU_HOME 不挪它"
+        "门铃不是数据：SAKANA_HOME 不挪它"
     );
     assert_eq!(
         isolated.bell.tmp,
@@ -126,19 +126,19 @@ fn windows_uses_appdata_and_localappdata_with_userprofile_fallback() {
     let paths = Paths::locate_windows(&win_env, PathBuf::from(r"C:\Temp")).unwrap();
     assert_eq!(
         paths.config,
-        PathBuf::from(r"C:\Users\me\AppData\Roaming").join("litemiyu")
+        PathBuf::from(r"C:\Users\me\AppData\Roaming").join("sakana")
     );
     assert_eq!(
         paths.data,
-        PathBuf::from(r"D:\Local").join("litemiyu").join("data")
+        PathBuf::from(r"D:\Local").join("sakana").join("data")
     );
     assert_eq!(
         paths.cache,
-        PathBuf::from(r"D:\Local").join("litemiyu").join("cache")
+        PathBuf::from(r"D:\Local").join("sakana").join("cache")
     );
     assert_eq!(
         paths.state,
-        PathBuf::from(r"D:\Local").join("litemiyu").join("state")
+        PathBuf::from(r"D:\Local").join("sakana").join("state")
     );
     assert_eq!(paths.bell.tmp, PathBuf::from(r"C:\Temp"));
 
@@ -152,14 +152,14 @@ fn windows_uses_appdata_and_localappdata_with_userprofile_fallback() {
         PathBuf::from(r"C:\Users\me")
             .join("AppData")
             .join("Roaming")
-            .join("litemiyu")
+            .join("sakana")
     );
     assert_eq!(
         fallback.data,
         PathBuf::from(r"C:\Users\me")
             .join("AppData")
             .join("Local")
-            .join("litemiyu")
+            .join("sakana")
             .join("data")
     );
 }

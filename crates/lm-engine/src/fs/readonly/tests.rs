@@ -3,7 +3,11 @@
 use super::*;
 
 fn home() -> PathBuf {
-    PathBuf::from("/home/alice")
+    if cfg!(windows) {
+        PathBuf::from(r"C:\home\alice")
+    } else {
+        PathBuf::from("/home/alice")
+    }
 }
 
 fn names(parts: &[&str]) -> Vec<String> {
@@ -30,7 +34,11 @@ fn an_entry_is_inside_a_workspace_under_home_or_absolute() {
         readonly_entry(Some(&home), "~"),
         Some(ReadonlyEntry::Path(home.clone()))
     );
-    let absolute = "/srv/hook";
+    let absolute = if cfg!(windows) {
+        r"C:\srv\hook"
+    } else {
+        "/srv/hook"
+    };
     assert_eq!(
         readonly_entry(None, absolute),
         Some(ReadonlyEntry::Path(PathBuf::from(absolute))),
@@ -77,7 +85,11 @@ fn the_shipped_list_starts_with_the_workspace_ones() {
 #[test]
 fn removed_ones_go_and_added_ones_come() {
     let home = home();
-    let absolute = "/srv/hook";
+    let absolute = if cfg!(windows) {
+        r"C:\srv\hook"
+    } else {
+        "/srv/hook"
+    };
     let list = Readonly::with(
         Some(&home),
         &[

@@ -30,7 +30,7 @@ use crate::build::{Build, RELEASES};
 use crate::{cargo, limits, notices, root};
 
 /// 包里除了那一层目录以外的文件，照名字排。
-pub const FILES: [&str; 3] = ["LICENSE", "THIRD-PARTY-LICENSES.txt", "litemiyu"];
+pub const FILES: [&str; 3] = ["LICENSE", "THIRD-PARTY-LICENSES.txt", "sakana"];
 
 /// macOS 上程序只许链的库（`otool -L`，LM-7）：路径，谁带进来的。都是系统自带的，不随包发。
 pub const MACOS_LIBRARIES: [(&str, &str); 4] = [
@@ -107,7 +107,7 @@ pub fn dist(build: &Build, args: &[String]) -> Result<(), String> {
         fs::remove_dir_all(&stage).map_err(|e| format!("{}：{e}", stage.display()))?;
     }
     fs::create_dir_all(&stage).map_err(|e| format!("{}：{e}", stage.display()))?;
-    put(Path::new(&program), &stage.join("litemiyu"), 0o755)?;
+    put(Path::new(&program), &stage.join("sakana"), 0o755)?;
     put(&root.join("LICENSE"), &stage.join("LICENSE"), 0o644)?;
     let notice = stage.join(notices::PATH);
     fs::write(&notice, listed).map_err(|e| format!("{}：{e}", notice.display()))?;
@@ -402,7 +402,7 @@ pub fn check(build: &Build, archive: &str) -> Result<(), String> {
     fs::create_dir_all(&scratch).map_err(|e| format!("{}：{e}", scratch.display()))?;
     tool(tar(), &["-xzf", &text(&archive)?, "-C", &text(&scratch)?])?;
     let unpacked = scratch.join(name);
-    let program = unpacked.join("litemiyu");
+    let program = unpacked.join("sakana");
     let version = name
         .strip_prefix("litemiyu-")
         .and_then(|rest| rest.strip_suffix(&format!("-{target}")))
@@ -448,16 +448,16 @@ pub fn check(build: &Build, archive: &str) -> Result<(), String> {
 fn program_problems(program: &Path, scratch: &Path, version: &str, build: &Build) -> Vec<String> {
     let mut problems = Vec::new();
     let Ok(meta) = fs::metadata(program) else {
-        return vec!["包里没有 litemiyu".to_owned()];
+        return vec!["包里没有 sakana".to_owned()];
     };
     #[cfg(unix)]
     if meta.permissions().mode() & 0o111 == 0 {
-        problems.push("litemiyu 不可执行".to_owned());
+        problems.push("sakana 不可执行".to_owned());
     }
     let kb = meta.len() / 1024;
     if kb > limits::BINARY_KB {
         problems.push(format!(
-            "litemiyu {kb} kB，比红线 {} kB 大",
+            "sakana {kb} kB，比红线 {} kB 大",
             limits::BINARY_KB
         ));
     }

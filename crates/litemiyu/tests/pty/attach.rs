@@ -103,7 +103,7 @@ fn config(driver: &str, base_url: &str, sees: bool) -> String {
         ""
     };
     format!(
-        "[providers.fake]\ndriver = \"{driver}\"\nbase_url = \"{base_url}\"\nkey = {{ env = \"LITEMIYU_TEST_KEY\" }}\n\n\
+        "[providers.fake]\ndriver = \"{driver}\"\nbase_url = \"{base_url}\"\nkey = {{ env = \"SAKANA_TEST_KEY\" }}\n\n\
          [providers.fake.models.\"m1\"]\n{inputs}\n[models]\nchat = \"fake/m1\"\n"
     )
 }
@@ -151,9 +151,9 @@ fn files(dir: &Path) -> BTreeSet<String> {
     found
 }
 
-/// 设了 `LITEMIYU_SHOTS` 的，把请求体里人说的那几条消息存成 `<name>.json`（图片的 base64 换成一句说明），交付时照它核对。
+/// 设了 `SAKANA_SHOTS` 的，把请求体里人说的那几条消息存成 `<name>.json`（图片的 base64 换成一句说明），交付时照它核对。
 fn keep_request(name: &str, body: &str, encoded: &str) {
-    let Some(dir) = std::env::var_os("LITEMIYU_SHOTS") else {
+    let Some(dir) = std::env::var_os("SAKANA_SHOTS") else {
         return;
     };
     let short = body.replace(encoded, &format!("<base64，{} 个字>", encoded.len()));

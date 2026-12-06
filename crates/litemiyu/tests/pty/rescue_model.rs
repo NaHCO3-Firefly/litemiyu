@@ -165,7 +165,7 @@ fn model_switches_to_another_provider_on_a_read_only_data_root_and_writes_nothin
     root.freeze("data");
     let before = root.bytes();
     let env = vec![
-        ("LITEMIYU_HOME".to_string(), OsString::from(&data)),
+        ("SAKANA_HOME".to_string(), OsString::from(&data)),
         ("HOME".to_string(), root.at("nohome").into()),
         ("LM23_ONE_KEY".to_string(), OsString::from(ONE)),
     ];
@@ -239,7 +239,7 @@ fn cataloged(base_url: &str, catalog: &str) -> String {
 }
 
 /// 缓存里有目录（只读的数据根）：`/model` 照它写窗口，说过话底栏照它写窗口和花费；不联网取、不写缓存里记下的那一份。
-/// 缓存里没有的：不写窗口，照样不取、不建缓存目录。两种都允许更新目录（`LITEMIYU_CATALOG_UPDATE=true`）也不取。
+/// 缓存里没有的：不写窗口，照样不取、不建缓存目录。两种都允许更新目录（`SAKANA_CATALOG_UPDATE=true`）也不取。
 #[test]
 fn the_cached_catalog_is_read_only_and_never_fetched() {
     for cached in [true, false] {
@@ -259,9 +259,9 @@ fn the_cached_catalog_is_read_only_and_never_fetched() {
         root.freeze("data");
         let before = root.bytes();
         let env = vec![
-            ("LITEMIYU_HOME".to_string(), OsString::from(&data)),
+            ("SAKANA_HOME".to_string(), OsString::from(&data)),
             ("HOME".to_string(), root.at("nohome").into()),
-            ("LITEMIYU_CATALOG_UPDATE".to_string(), "true".into()),
+            ("SAKANA_CATALOG_UPDATE".to_string(), "true".into()),
         ];
         let session = launch(&root, env);
         session.wait_for("应急模式", "输入框上边框的标记");
@@ -314,7 +314,7 @@ fn without_a_data_root_the_given_model_is_listed_and_a_typed_name_switches() {
         &server,
         vec![
             ("HOME", root.at("nohome").into()),
-            ("LITEMIYU_HOME", root.at("nodata").into()),
+            ("SAKANA_HOME", root.at("nodata").into()),
         ],
     );
     let session = launch(&root, env);
@@ -332,7 +332,7 @@ fn with_a_broken_config_the_given_model_is_listed_and_a_typed_name_switches() {
         &server,
         vec![
             ("HOME", root.at("nohome").into()),
-            ("LITEMIYU_HOME", data.into()),
+            ("SAKANA_HOME", data.into()),
         ],
     );
     let session = launch(&root, env);
@@ -354,7 +354,7 @@ fn with_unreadable_secrets_the_other_provider_is_listed_without_a_key_and_not_pi
         &server,
         vec![
             ("HOME", root.at("nohome").into()),
-            ("LITEMIYU_HOME", data.into()),
+            ("SAKANA_HOME", data.into()),
         ],
     );
     let session = launch(&root, env);
@@ -391,7 +391,7 @@ fn effort_switches_for_this_run_and_writes_nothing() {
     root.freeze("data");
     let before = root.bytes();
     let env = vec![
-        ("LITEMIYU_HOME".to_string(), OsString::from(&data)),
+        ("SAKANA_HOME".to_string(), OsString::from(&data)),
         ("HOME".to_string(), root.at("nohome").into()),
         ("LM23_ONE_KEY".to_string(), OsString::from(ONE)),
     ];

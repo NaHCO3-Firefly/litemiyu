@@ -25,7 +25,7 @@ pub fn shipped() -> usize {
     if cfg!(test) {
         return usize::MAX;
     }
-    match std::env::var("LITEMIYU_KEEP_SCREENS")
+    match std::env::var("SAKANA_KEEP_SCREENS")
         .ok()
         .as_deref()
         .map(str::trim)

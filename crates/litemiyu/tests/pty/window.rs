@@ -1,5 +1,5 @@
 //! 正文只留几屏（红线 5，`src/app/window.rs`）在真程序里走一遍：同一个几百轮的会话拷两份，一个程序全留
-//! （`LITEMIYU_KEEP_SCREENS=all`）、一个只留 2 屏，一起打开、PgUp 翻到顶、翻回底、`/jump` 到中间一句、说一句新的、再翻上去，
+//! （`SAKANA_KEEP_SCREENS=all`）、一个只留 2 屏，一起打开、PgUp 翻到顶、翻回底、`/jump` 到中间一句、说一句新的、再翻上去，
 //! 每按一下等全留的那一个画完这一帧，只留几屏的那一个（读回到了以后）画出来的逐行一样：正文、开着的列表、输入框都比
 //! （新说的那一轮收尾行里当场掐的时刻、用时、出字速度，列表里「刚才」「几分钟前」这些两个程序各掐各的，不比）。
 
@@ -111,7 +111,7 @@ fn a_long_session_kept_to_a_few_screens_draws_like_keeping_it_all() {
     // 输入框空着时轮换的小贴士两个程序各挑各的，长的那条折成两行时输入框高一行、正文矮一行，PgUp 翻的行数就差一行：
     // 照 Windows Terminal 那样一条都不写（`src/tips.rs`，只管小贴士）。
     let options = |keep: &'static str| Options {
-        env: vec![("LITEMIYU_KEEP_SCREENS", keep), ("WT_SESSION", "1")],
+        env: vec![("SAKANA_KEEP_SCREENS", keep), ("WT_SESSION", "1")],
         ..Options::default()
     };
     let full = Session::seeded(&seed, &base, &options("all"));
